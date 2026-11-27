@@ -3,6 +3,10 @@
 一套零依赖、可离线运行的装机行情监测工具：**目标配置 + 预算硬锁 + 带出处价格 + 可视化看板 + macOS 桌面挂件**。
 A zero-dependency, offline-capable PC build price monitor: **one target build + hard budget cap + sourced prices + visual dashboard + macOS desktop widget**.
 
+![中英双语文图使用教程 / Bilingual visual guide](使用教程-中英双语.jpg)
+
+> ↓ 点击图片可放大查看完整教程 / Click the image to zoom in on the full guide
+
 ---
 
 ## 快速开始 / Quick Start
