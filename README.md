@@ -11,14 +11,65 @@ A zero-dependency, offline-capable PC build price monitor: **one target build + 
 
 ## 快速开始 / Quick Start
 
-直接在浏览器打开 `周报看板.html` 或 `桌面小组件.html`，无需安装、无需联网、无需构建。
-Open `周报看板.html` (dashboard) or `桌面小组件.html` (widget) directly in a browser — no install, no network, no build step.
+核心看板与挂件是**零依赖 HTML**：任何系统的浏览器直接打开即可，无需安装、无需联网、无需构建。
+The dashboard and widget are **zero-dependency HTML**: open them in any browser on any OS — no install, no network, no build step.
+
+### 选择你的路径 / Pick your path
+
+| 你的情况 / Your situation | 一步到位 / Do this |
+|---|---|
+| 只想看行情（Windows / macOS / Linux 均可） | 下载仓库 → 双击 `周报看板.html` |
+| 想要桌面挂件（任意系统） | 双击 `桌面小组件.html`，可拖拽、缩放、切换三档尺寸 |
+| macOS 想要原生悬浮窗 | 双击 `装机行情挂件.app`（首次打开见下方 Gatekeeper 提示） |
+| macOS 想要系统级 Widget | 需 Xcode 编译，见「克隆后配置」章节 |
+| 让 AI agent 帮我配电脑 | 见下方「给 Agent 用户」章节 |
+
+> **只有 `.app` 悬浮窗和 WidgetKit 是 macOS 专属**；`周报看板.html` 和 `桌面小组件.html` 在 Windows / macOS / Linux 上都能用。
+> Only the `.app` widget and WidgetKit are macOS-only; the two HTML files work on Windows / macOS / Linux alike.
 
 顶栏的 **中 / EN** 按钮切换语言，选择会保存在本地（`localStorage`），下次打开自动沿用。
 Use the **中 / EN** switch in the header to change language; the choice is saved locally and restored on next open.
 
 > 语言切换只改变界面文案，不会改动任何价格数据或配置逻辑。
 > Language switching only changes UI text — price data and configuration logic are untouched.
+
+### 下载 / Download
+
+- **克隆仓库 / Clone**：`git clone https://github.com/ein1x1/pc-build-watchtower.git`
+- **下载 ZIP**：GitHub 页面 → **Code** → **Download ZIP**
+- **只要单个文件 / Single file**：点开文件 → **Raw** → 右键另存为
+
+> **安全提示**：只从官方仓库 `https://github.com/ein1x1/pc-build-watchtower` 获取。本项目没有安装包、没有第三方镜像，也不需要运行任何 `curl | sh` 脚本。
+> **Safety**: get files only from the official repo. There are no installers, no third-party mirrors, and no `curl | sh` scripts.
+
+### macOS：首次打开 `.app` 被拦截怎么办 / Gatekeeper
+
+`装机行情挂件.app` 是本机编译、未签名的应用，macOS 首次打开可能提示「无法验证开发者」。任选一种方式解决：
+
+1. 打开 **系统设置 → 隐私与安全性**，找到拦截记录，点 **仍要打开**
+2. 或在终端执行 `xattr -cr 装机行情挂件.app`，然后重新双击
+
+> 这不是文件损坏。若仍无法打开，直接用浏览器打开 `桌面小组件.html`——功能一致，且无需签名。
+> This is not a corrupted file. If it still won't open, use `桌面小组件.html` in a browser instead — same features, no signing needed.
+
+### 平台差异 / Platform notes
+
+| 平台 / Platform | 看板 / 挂件 HTML | `.app` 悬浮窗 | WidgetKit |
+|---|---|---|---|
+| Windows | ✅ | ❌ | ❌ |
+| macOS | ✅ | ✅ | ✅（需 Xcode） |
+| Linux | ✅ | ❌ | ❌ |
+
+### 给 Agent 用户 / For AI agents
+
+这个项目是纯文本、零依赖的，天然适合交给 AI agent（Claude Code、Cursor、WorkBuddy 等）处理：
+
+1. 把仓库地址发给 agent，让它阅读 `README.md` 与 `价格序列.json`
+2. 用看板里的 **「一句话装机」** 入口：贴入预算与用途，让 agent 提炼需求并生成目标配置
+3. 让 agent 修改 `价格序列.json` 后，重新打开看板即可看到更新
+
+> **铁律**：价格必须有出处，预算硬锁；不允许 agent 估算或编造价格，也不允许自行上调预算。
+> **Hard rules**: every price needs a source and the budget is hard-locked; agents must never estimate prices or raise the budget.
 
 ## 文件说明 / Files
 
