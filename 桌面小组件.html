@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>装机行情 · 桌面挂件</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --surface: #1c1f24;
+    --border: #2c3038;
+    --text: #e6e7e9;
+    --muted: #9ca0a8;
+    --red: #e24b4a;
+    --green: #1d9e75;
+    --amber: #ef9f27;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+  html { scrollbar-width: none; -ms-overflow-style: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  body {
+    background: transparent;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .widget {
+    position: relative;
+    width: 360px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px 12px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+    user-select: none;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .brand svg { display: block; width: 15px; height: 15px; }
+  .date { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .verdict {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--green);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+  }
+  .v-main { font-size: 24px; font-weight: 700; letter-spacing: 1px; line-height: 1.2; }
+  .v-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .v-sub b { color: var(--green); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .target { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; padding: 6px 2px 8px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .target .l { font-size: 11px; color: var(--muted); }
+  .target .cfg { font-size: 11px; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .target .res { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ckey { font-size: 10px; color: var(--muted); text-align: center; margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
+
+  .prices { margin-bottom: 10px; }
+  .p-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .p-row:last-child { border-bottom: none; }
+  .p-name { font-size: 10px; color: var(--muted); overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px; }
+  .p-right { font-variant-numeric: tabular-nums; }
+  .p-val { font-size: 13px; font-weight: 600; }
+  .p-delta { font-size: 10px; margin-left: 6px; }
+  .up { color: var(--red); } .down { color: var(--green); } .flat { color: var(--muted); }
+
+  .trend { font-size: 10px; color: var(--muted); margin: 0 2px 8px; font-variant-numeric: tabular-nums; }
+
+  .chart { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px 7px; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .chart-title { font-size: 12px; font-weight: 600; }
+  .chart-nav { display: flex; align-items: center; gap: 8px; }
+  .chart-nav button {
+    background: var(--border); color: var(--text); border: none; border-radius: 5px;
+    width: 20px; height: 20px; font-size: 13px; line-height: 1; cursor: pointer; padding: 0;
+  }
+  .chart-nav button:hover { background: #3a3f48; }
+  .chart-dots { display: flex; gap: 4px; }
+  .chart-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--border); }
+  .chart-dots span.on { background: var(--blue); }
+  .viewport { overflow: hidden; cursor: grab; }
+  .viewport:active { cursor: grabbing; }
+  .track { display: flex; width: 300%; transition: transform .55s cubic-bezier(.4,0,.2,1); }
+  .slide { width: 33.3333%; flex: none; box-sizing: border-box; }
+  .chart-val { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); margin-bottom: 2px; }
+  .chart svg { display: block; width: 100%; height: 52px; }
+  .axis { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .chart-note { font-size: 9px; color: var(--muted); margin-top: 4px; line-height: 1.3; }
+
+  .w-cfg-btn { display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;width:20px;height:19px;padding:0;cursor:pointer;flex:none; }
+  .w-cfg-btn svg { display:block;width:13px;height:13px; }
+  .w-cfg-btn:hover { color:var(--blue);border-color:var(--blue); }
+  .w-cfg-btn.refresh { color:var(--blue);border-color:var(--blue); }
+  .w-cfg-btn.close { margin-left:1px; }
+  .w-cfg-btn.close:hover { color:var(--red);border-color:var(--red); }
+  .w-toast { display:none; margin-bottom:8px; padding:6px 9px; border:1px solid var(--border); border-left:2px solid var(--blue); border-radius:7px; background:rgba(133,183,235,.06); font-size:9px; line-height:1.5; color:var(--text); }
+  .w-toast.show { display:block; }
+  .w-toast .src { color:var(--muted); font-size:8px; }
+  .cfg-panel { display:none;position:absolute;inset:0;background:var(--bg);z-index:10;border-radius:16px;padding:12px 16px;overflow:auto; }
+  .cfg-panel.open { display:block; }
+  .cp-head { display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:9px; }
+  .cp-head button { background:transparent;border:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:0 2px; }
+  .cp-row { display:grid;grid-template-columns:42px 1fr;gap:6px;align-items:center;margin-bottom:7px; }
+  .cp-row span { font-size:10px;color:var(--muted); }
+  .cp-row select,.cp-row input { width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 6px;font-size:10px;font-family:inherit; }
+  .cp-preview { background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:8px 0 7px;font-size:11px; }
+  .cp-preview b { font-size:16px;font-variant-numeric:tabular-nums; }
+  .cp-actions { display:flex;gap:6px; }
+  .cp-actions button { flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px;font-size:10px;cursor:pointer; }
+  .cp-actions button.primary { background:#1d9e75;border-color:#1d9e75;color:#fff; }
+  .cp-note { font-size:9px;color:var(--muted);line-height:1.4;margin-top:7px; }
+  .cp-smart { background:rgba(133,183,235,.06);border:1px solid var(--border);border-radius:8px;padding:7px 8px;margin-bottom:8px; }
+  .cp-smart-title { font-size:10px;font-weight:600;margin-bottom:5px; }
+  .cp-smart-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px; }
+  .cp-smart-grid select { width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:4px;font-size:9px;font-family:inherit; }
+  .cp-smart button { width:100%;background:var(--blue);border:1px solid var(--blue);color:#0d1b2a;border-radius:5px;padding:5px;font-size:10px;font-weight:600;cursor:pointer; }
+  .cp-smart-reason { font-size:8px;color:var(--muted);line-height:1.4;margin-top:5px;white-space:pre-line;max-height:56px;overflow:auto; }
+  .need-chips { display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 3px; }
+  .need-chip { background:transparent;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:4px 8px;font-size:9px;cursor:pointer; }
+  .need-chip:hover { border-color:#1d9e75;color:#1d9e75; }
+  .need-chip.on { border-color:#1d9e75;background:rgba(29,158,117,.16);color:#1d9e75;font-weight:600; }
+  .need-chip.on::before { content:'✓ '; }
+  .need-input { width:100%;box-sizing:border-box;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 8px;font-size:10px;font-family:inherit;line-height:1.5;resize:none;height:52px;margin-top:6px; }
+  .need-input:focus { outline:none;border-color:#1d9e75; }
+  .need-budget { font-size:8px;color:var(--muted);margin-top:5px; }
+  .need-result { font-size:9px;color:var(--text);line-height:1.5;margin-top:6px;padding:6px 8px;border:1px solid var(--border);border-left:2px solid #1d9e75;border-radius:6px;background:rgba(29,158,117,.06);white-space:pre-line;max-height:90px;overflow:auto; }
+  .need-result.warn { border-left-color:#e5a53a;background:rgba(229,165,58,.07); }
+  .w-cfg-btn.need { color:#1d9e75;border-color:#1d9e75; }
+  .w-cfg-btn.pro { color:#85b7eb;border-color:#85b7eb; }
+  .w-cfg-btn.export { color:#a8c7e8;border-color:#a8c7e8; }
+  .pro-sec { margin-top:7px;padding-top:6px;border-top:1px solid var(--border); }
+  .pro-sec:first-of-type { border-top:none;margin-top:0;padding-top:0; }
+  .pro-sec h3 { font-size:9px;color:var(--blue);margin:0 0 4px;font-weight:600; }
+  .pro-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:4px; }
+  .pro-grid label { font-size:8px;color:var(--muted);display:flex;flex-direction:column;gap:2px; }
+  .pro-grid select { width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px 4px;font-size:9px;font-family:inherit; }
+
+  /* 顶部拖动条由原生挂件视图绘制，此处不重复渲染 */
+</style>
+<style>
+  /* UI 3.0 · 高端硬件工业风：紫黑渐变 / 青紫双色 / 精密标注 */
+  :root {
+    --blue: #A97BFF;
+    --cyan: #22E3E8;
+    --accent: #3FE0B0;
+    --text: #F4F1FF;
+    --muted: #9A93B8;
+    --red: #FF6B8A;
+    --green: #3FE0B0;
+    --amber: #E8C07D;
+    --surface: rgba(28, 22, 48, .72);
+    --border: rgba(176, 146, 255, .20);
+    --hair: rgba(190, 170, 255, .16);
+    --glass: linear-gradient(155deg, rgba(15,11,26,.97) 0%, rgba(25,17,44,.95) 55%, rgba(52,24,94,.93) 100%);
+    --glass-2: rgba(169, 123, 255, .08);
+    --num: ui-monospace, "SF Mono", "DIN Alternate", "PingFang SC", monospace;
+  }
+  body { background: transparent; }
+  .widget {
+    background:
+      linear-gradient(rgba(169,123,255,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(169,123,255,.045) 1px, transparent 1px),
+      var(--glass);
+    background-size: 20px 20px, 20px 20px, auto;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px 11px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.06), 0 0 46px rgba(122,60,220,.14);
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    transition: width .22s ease, padding .22s ease;
+  }
+  header { margin-bottom: 9px; }
+  .brand { gap:7px; font-size:10px; font-weight:700; letter-spacing:.20em; color:#F4F1FF; }
+  .brand svg { width:16px; height:16px; filter:drop-shadow(0 0 6px rgba(169,123,255,.55)); }
+  .date { font-size:9px; letter-spacing:.14em; color:var(--cyan); border:1px solid rgba(34,227,232,.32); border-radius:3px; background:rgba(34,227,232,.06); padding:2px 6px; }
+  .w-cfg-btn { width:21px;height:21px;border-radius:5px;background:rgba(169,123,255,.07);border-color:var(--hair);color:#B9AEDD; }
+  .w-cfg-btn svg { width:13px;height:13px; }
+  .w-cfg-btn:hover { color:#fff;border-color:var(--blue);background:rgba(169,123,255,.20);box-shadow:0 0 12px rgba(169,123,255,.28); }
+  .w-cfg-btn.need { color:var(--cyan);border-color:rgba(34,227,232,.42); }
+  .w-cfg-btn.pro { color:var(--blue);border-color:rgba(169,123,255,.52); }
+  .w-cfg-btn.refresh { color:#D9CBFF;border-color:rgba(169,123,255,.38); }
+  .w-cfg-btn.export { color:#9FE9EC;border-color:rgba(34,227,232,.32); }
+  .w-cfg-btn.close:hover { color:#FF6B8A;border-color:#FF6B8A;box-shadow:0 0 12px rgba(255,107,138,.25); }
+
+  .mode-tabs { display:flex;gap:3px;margin:0 0 9px;padding:2px;border:1px solid var(--hair);border-radius:5px;background:rgba(8,5,16,.5); }
+  .mode-tabs button { flex:1;background:transparent;border:none;color:#8F87AD;font-size:9px;letter-spacing:.16em;font-family:inherit;padding:4px 0;border-radius:3px;cursor:pointer; }
+  .mode-tabs button:hover { color:#F4F1FF; }
+  .mode-tabs button.on { background:linear-gradient(180deg,rgba(169,123,255,.34),rgba(169,123,255,.12));color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(169,123,255,.42),0 0 14px rgba(169,123,255,.16); }
+
+  .verdict { position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(110deg,rgba(169,123,255,.15),rgba(34,227,232,.04));border:1px solid rgba(169,123,255,.26);border-left:2px solid var(--red);border-radius:9px;padding:9px 11px;margin-bottom:9px; }
+  .verdict::after { content:'';position:absolute;right:0;top:0;width:26px;height:1px;background:var(--cyan);box-shadow:0 0 8px var(--cyan); }
+  .v-main { font-size:9px;font-weight:700;letter-spacing:.18em;color:#B7AED6;text-transform:uppercase;line-height:1.3; }
+  .v-sub { margin-top:2px;font-size:10px;line-height:1.5; }
+  .v-sub b:first-child { font-family:var(--num);font-size:27px;font-weight:700;letter-spacing:-.03em;text-shadow:0 0 18px rgba(169,123,255,.35); }
+  .v-sub b:last-child,.over-amount { font-family:var(--num);font-size:12px;font-weight:600; }
+  .hero-rig { width:64px;height:76px;flex:none;position:relative;margin-right:-2px; }
+  .hero-rig svg { display:block;width:100%;height:100%;overflow:visible; }
+
+  .target { padding:7px 2px;border-bottom:1px dashed var(--hair); }
+  .target .l { font-size:9px;letter-spacing:.16em;text-transform:uppercase; }
+  .target .cfg { font-size:10px;max-width:215px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+  .ckey { font-size:9px;margin:3px 0 8px;letter-spacing:.04em; }
+  .p-row { padding:6px 2px;border-bottom:1px dashed rgba(190,170,255,.10); }
+  .p-name { font-size:10px;color:#9A93B8; }
+  .p-val { font-family:var(--num);font-size:14px;color:#F4F1FF; }
+  .p-delta { font-family:var(--num);font-size:9px; }
+  .chart { border-color:var(--hair);background:rgba(20,14,36,.58);border-radius:8px; }
+  .chart-title { font-size:11px;letter-spacing:.10em; }
+  .chart-nav button { background:rgba(169,123,255,.10);color:#E7DEFF;border-radius:4px; }
+  .chart-nav button:hover { background:rgba(169,123,255,.28); }
+  .chart-dots span.on { background:var(--cyan);box-shadow:0 0 8px var(--cyan); }
+  .w-toast { font-size:10px;border-color:var(--hair);border-left-color:var(--cyan);background:rgba(34,227,232,.08);border-radius:5px; }
+  .w-toast .src { font-size:9px; }
+  .cfg-panel { background:linear-gradient(155deg,rgba(13,9,24,.98),rgba(35,19,64,.97));border-radius:14px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px); }
+  .need-chip { border-radius:999px;border-color:var(--hair); }
+  .need-chip:hover,.need-chip.on { border-color:var(--cyan);color:var(--cyan); }
+  .need-chip.on { background:rgba(34,227,232,.12); }
+  .need-input:focus { border-color:var(--blue); }
+  .need-result { border-left-color:var(--cyan);background:rgba(34,227,232,.06); }
+  .pro-sec h3 { color:var(--cyan); }
+  .cp-actions button.primary,.cp-smart button { background:linear-gradient(180deg,#B98CFF,#8A55E8);border-color:#B98CFF;color:#120A22;font-weight:700; }
+
+  .widget[data-mode="mini"] { width:300px;padding:10px 12px; }
+  .widget[data-mode="mini"] .brand-text,
+  .widget[data-mode="mini"] .date,
+  .widget[data-mode="mini"] .target,
+  .widget[data-mode="mini"] .ckey,
+  .widget[data-mode="mini"] .prices,
+  .widget[data-mode="mini"] .trend,
+  .widget[data-mode="mini"] .chart,
+  .widget[data-mode="mini"] .hero-rig { display:none; }
+  .widget[data-mode="mini"] .v-sub b:first-child { font-size:26px; }
+  .widget[data-mode="standard"] { width:360px; }
+  .widget[data-mode="pro"] { width:420px; }
+  .widget[data-mode="pro"] .p-name { font-size:11px;max-width:260px; }
+  .widget[data-mode="pro"] .target .cfg { max-width:275px; }
+  .widget[data-mode="pro"] .chart svg { height:62px; }
+  .widget[data-mode="pro"] .hero-rig { width:70px;height:82px; }
+</style>
+
+<style id="i18nStyle">
+  .lang-switch{display:inline-flex;align-items:center;gap:2px;border:1px solid rgba(169,123,255,.45);border-radius:7px;padding:2px;background:rgba(20,14,38,.7);font-family:var(--num);flex:none;}
+  .lang-switch button{border:0;background:transparent;color:var(--muted,#9A92B5);font-size:10px;font-weight:700;letter-spacing:.06em;padding:3px 7px;border-radius:5px;cursor:pointer;line-height:1;transition:background .15s,color .15s;}
+  .lang-switch button:hover{color:#D6B6FF;}
+  .lang-switch button.on{background:linear-gradient(135deg,#8B5CF6,#22E3E8);color:#0B0816;}
+  html[data-lang="en"] .lang-switch button.on{background:linear-gradient(135deg,#22E3E8,#8B5CF6);}
+  .lang-switch .globe{font-size:11px;opacity:.8;margin-right:1px;}
+</style>
+
+
+<script id="i18nCore">
+(function(){
+  var DICT = {"装机行情周报 · 数据看板": "PC Build Market Weekly · Dashboard", "装机指数 · 硬件行情监测": "Build Index · Hardware Price Monitor", "◐ 外观": "◐ Appearance", "◉ 隐私": "◉ Privacy", "一句话装机": "One-Sentence Build", "一键生成最佳配置": "Generate Best Build", "获取最新价格": "Fetch Latest Prices", "导出配置 MD": "Export MD", "修改配置": "Edit Build", "装机指数": "Build Index", "/ 目标配置行情": "/ Target Build Market", "· 中国大陆全新正品渠道 · 挂牌价不采信为成交价": "· Mainland China new-genuine channels · Listed prices are not treated as transaction prices", "锁定预算 · 不上调": "Locked budget · no increase", "当前目标配置 · 整机估算": "Current target build · system estimate", "未达成": "Not met", "预算上限": "Budget cap", "行情快照 ·": "Market snapshot ·", "MY BUILD / 目标主机": "MY BUILD / Target Rig", "预算差额": "Budget gap", "显卡 · 技嘉 雪鹰 16G": "GPU · Gigabyte AERO 16G", "内存 · 金百达 32GB": "RAM · KingBank 32GB", "固态 · 致态 2TB": "SSD · ZhiTai 2TB", "整机成本分布": "System cost breakdown", "基于 ¥16,741 估算": "Estimated from ¥16,741", "显卡": "GPU", "内存": "RAM", "固态": "SSD", "其他": "Other", "GPU / 显卡 · 技嘉 雪鹰 AERO OC 5060Ti 16G": "GPU · Gigabyte AERO OC 5060Ti 16G", "京东参考价 · 常卖价 ¥4,749 属其他口径": "JD reference price · typical price ¥4,749 uses a different basis", "RAM / 内存 · 金百达 银爵 DDR5 32GB": "RAM · KingBank DDR5 32GB", "较上期 −¥40（−1.1%）": "vs last period −¥40 (−1.1%)", "SSD / 固态 · 致态 TiPlus7100s 2TB": "SSD · ZhiTai TiPlus7100s 2TB", "本日未查到新价 · 沿用上期": "No new price today · carrying over last period", "OTHER / 固定项 · AMD 微星 利民 玩嘉 航嘉": "OTHER / Fixed · AMD MSI Thermalright Wanjia Huntkey", "R7 7700 1598 + B650M 迫击炮 1139 + PA120 SE 169 + 问界PLUS 379 + AX850P 599 · 较上期 −¥20": "R7 7700 1598 + B650M MORTAR 1139 + PA120 SE 169 + Wenjie PLUS 379 + AX850P 599 · vs last period −¥20", "目标配置未达成": "Target build not met", "技嘉雪鹰 5060Ti 16G + 金百达 32GB + 致态 2TB，整机约 ¥16,741 · 超预算 ¥1,741": "Gigabyte AERO 5060Ti 16G + KingBank 32GB + ZhiTai 2TB, system ≈ ¥16,741 · over budget ¥1,741", "预算 ¥15,000 · 不上调": "Budget ¥15,000 · no increase", "32GB DDR5 内存 · 价格趋势": "32GB DDR5 RAM · price trend", "金士顿 FURY Beast CL36 32GB(16GB×2) 月度最低券后价 · 来源：粉象比价 · 数据为月度快照点，范围切换只截取真实数据点，不插值": "Kingston FURY Beast CL36 32GB (16GB×2) monthly lowest coupon price · Source: Fenxiang Price Compare · monthly snapshot points only; range switching uses real data points, no interpolation", "月度最低券后价（元）": "Monthly lowest coupon price (¥)", "32GB 内存价格从 2120 元上涨至 2899 元。": "32GB RAM rose from ¥2,120 to ¥2,899.", "RTX 5060 Ti 16GB · 价格走势": "RTX 5060 Ti 16GB · price trend", "首发建议零售价与当前促销价，口径不同，虚线仅示意方向": "Launch MSRP vs current promo price use different bases; dashed line only suggests direction", "价格（元）": "Price (¥)", "显卡首发价 3599 元，当前促销价 3499 元。": "GPU launch price ¥3,599; current promo ¥3,499.", "目标配置整机成本构成": "Target build system cost composition", "全新 5060 Ti 16GB + 32GB + 2TB，固定项 3884 · 2026-11-27": "New 5060 Ti 16GB + 32GB + 2TB, fixed items 3884 · 2026-11-27", "显卡7399、内存3459、SSD1999、固定项3884元。": "GPU 7399, RAM 3459, SSD 1999, fixed 3884 (¥).", "目标配置 · 不同显卡口径下整机总价 vs ¥15,000 预算线": "Target build · system total under different GPU price bases vs ¥15,000 budget line", "只有显卡价格口径变动，其余三项固定（内存 3459 + SSD 1999 + 固定项 3884）": "Only the GPU price basis changes; other three fixed (RAM 3459 + SSD 1999 + fixed 3884)", "技嘉参考价7399下整机16741元未达成，常卖价4749时14091元达标，史低4519时13861元达标。": "At Gigabyte reference 7399 the system is ¥16,741 (not met); at typical 4749 it is ¥14,091 (met); at historical low 4519 it is ¥13,861 (met).", "目标配置判断（唯一监测目标）": "Target build verdict (only monitored config)", "目标配置 · 已达标": "Target build · met", "全新 5060 Ti 16GB + 32GB + 2TB": "New 5060 Ti 16GB + 32GB + 2TB", "约 ¥16,741 · 超预算 ¥1,741 · 未达成": "≈ ¥16,741 · over budget ¥1,741 · not met", "风险情景 · 显卡现货高点": "Risk scenario · GPU spot price peak", "若 5060 Ti 涨至 ¥5,400+ 或更高": "If 5060 Ti rises to ¥5,400+ or higher", "整机 ¥14,742 仍达标；¥6,000 时 ¥15,342 临界": "System ¥14,742 still meets; at ¥6,000 it is ¥15,342 borderline", "出手条件 · 与上期变化": "Buy condition · change vs last period", "上期整机 ¥16,801；本期内存与机箱降价": "Last period system ¥16,801; this period RAM and case fell", "按技嘉参考价 7,399 计；常卖价 4,749 时为 ¥14,091，需实核当日成交价": "Based on Gigabyte reference 7,399; at typical 4,749 it is ¥14,091; verify actual transaction price", "未来 1–2 个月展望（2026-12 → 2027-01）": "Next 1–2 months outlook (2026-12 → 2027-01)", "仅收录有明确机构出处的判断；显卡无机构零售价预测，只写方向。所有数字为原机构口径，未自行外推。": "Only judgments with clear institutional sources are included; no institutional retail price forecasts for GPUs, direction only. All figures use the original institution's basis, no self-extrapolation.", "内存 DRAM": "RAM DRAM", "继续涨，涨幅放缓": "Rising continues, pace slowing", "通用 DRAM 合约价环比": "General DRAM contract price QoQ", "出处｜TrendForce 2026-11-18 首尔 market outlook": "Source | TrendForce 2026-11-18 Seoul market outlook", "原文｜通用 DRAM 价格环比变化：2026Q4 +10~15%、2027Q1 +5~10%": "Original | General DRAM price QoQ: 2026Q4 +10~15%, 2027Q1 +5~10%", "标注｜机构季度口径，非月度零售价预测，未外推到具体价位": "Note | Institutional quarterly basis, not a monthly retail price forecast, no extrapolation to specific price levels", "固态硬盘 NAND": "SSD NAND", "2027Q2 起转跌": "Turns down from 2027Q2", "未来 1–2 月：供给放量前仍偏紧": "Next 1–2 months: still tight before supply ramps", "拐点在观察窗口之后": "Inflection point lies beyond the observation window", "原文｜闪存合约价格预计自 2027 年第二季度开启下行通道": "Original | Flash contract prices expected to enter a downtrend from Q2 2027", "标注｜因此\"SSD 可以等\"的判断成立，但 1–2 月内不宜期待大跌": "Note | So the view that \"SSD can wait\" holds, but no big drop expected within 1–2 months", "显卡 GPU": "GPU", "供应偏紧，无降价依据": "Tight supply, no basis for price cuts", "GDDR7 短缺延续，新卡定价不利": "GDDR7 shortage continues, unfavorable for new card pricing", "5080 24GB 取消 / 60 系传闻 2028": "5080 24GB cancelled / 60-series rumored 2028", "出处｜TechFuel 2026-11-20 引 TrendForce(9/30) 与厂商表态": "Source | TechFuel 2026-11-20 citing TrendForce (9/30) and vendor statements", "原文｜\"没有研究机构或芯片厂商给出显卡回到首发价的日期\"；GDDR7 在 2027 年持续紧张": "Original | \"No research institute or chip vendor has given a date for GPUs returning to launch price\"; GDDR7 stays tight through 2027", "标注｜无机构零售价季度预测，故不给具体价位，仅写方向": "Note | No institutional quarterly retail price forecast, so no specific price levels, direction only", "目标配置 · 配件卡通图标与品牌标识": "Target build · component icons and brand marks", "图标为原创 SVG 绘制，品牌以文字标识和品牌色呈现（非官方 logo 图像）；型号与价格为当前参考，实际以采购时市场为准": "Icons are original SVG drawings; brands shown as text marks in brand colors (not official logo images); models and prices are current references, actual market at purchase prevails", "Ryzen 7 7700 盒装": "Ryzen 7 7700 boxed", "技嘉": "Gigabyte", "雪鹰 AERO OC 5060Ti 16G": "AERO OC 5060Ti 16G", "金百达": "KingBank", "银爵 DDR5 32GB": "DDR5 32GB", "致态": "ZhiTai", "微星": "MSI", "MAG B650M MORTAR 迫击炮": "MAG B650M MORTAR", "航嘉": "Huntkey", "AX850P 850W 白金全模组": "AX850P 850W Platinum Fully Modular", "利民": "Thermalright", "玩嘉": "Wanjia", "问界PLUS": "Wenjie PLUS", "监测目标：目标配置（全新 16GB 显卡 + 32GB 内存 + 2TB SSD，预算 ¥15,000），仅此一套配置纳入测算。数据来源：粉象比价、太平洋电脑网、百度百科、腾讯新闻、今日头条、游侠网、什么值得买、装机堂、京东商品页、TrendForce。显卡各点口径不同（首发价/促销价/现货价）以虚线示意，不可当连续成交价解读。价格与性能为静态行情快照，实际采购请以当日渠道报价核价。": "Monitoring target: target build (new 16GB GPU + 32GB RAM + 2TB SSD, budget ¥15,000); only this one config is measured. Data sources: Fenxiang Price Compare, PConline, Baidu Baike, Tencent News, Toutiao, Ali213, SMZDM, Zhuangjitang, JD product pages, TrendForce. GPU points use different bases (launch/promo/spot), shown as dashed lines; not to be read as continuous transaction prices. Prices and performance are a static market snapshot; verify with same-day channel quotes when purchasing.", "✨ 一句话装机": "✨ One-Sentence Build", "用一句话说说你拿这台电脑做什么，剩下的交给我们。不用选型号，系统会在锁定预算内，按已收录的带出处清单自动配出方案。下面的场景标签可以多选，也可以直接在框里补充。": "Describe in one sentence what you'll use this PC for, leave the rest to us. No need to pick models — the system auto-configures within the locked budget using the sourced catalog. Scenario tags below support multi-select; you can also type in the box.", "我要做 AI 绘画和本地大模型": "AI art and local LLMs", "主要打 3A 游戏": "Mostly AAA gaming", "日常办公加剪视频": "Office work and video editing", "跑深度学习训练": "Deep learning training", "预算沿用锁定值": "Budget uses the ", "，不从对话上调；要改预算请用「修改配置」。": ", not raised from chat; to change budget use Edit Build.", "生成最佳配置并应用": "Generate best build and apply", "取消": "Cancel", "系统只提炼你的用途场景（AI／游戏／办公、显存、是否要 N 卡），自动守住显存/平台/电源底线，在预算内优先把钱花在显卡。所有型号都带公开出处，是规则推荐不是全市场最优，达标也不等于必须出手。": "The system only extracts your usage scenario (AI/gaming/office, VRAM, whether NVIDIA is required), automatically guards the VRAM/platform/PSU baseline, and prioritizes GPU spend within budget. All models have public sources; this is rules-based recommendation, not whole-market optimum, and meeting budget does not mean you must buy.", "🔧 一键生成最佳配置": "🔧 Generate Best Build", "进阶模式：逐项设定硬性要求与偏好，系统只在已收录的带出处清单里挑选，守住宿主底线并在预算内优先把钱花在显卡。每一项都会真实影响结果。": "Advanced mode: set hard requirements and preferences item by item; the system only picks from the sourced catalog, guards platform baselines and prioritizes GPU spend within budget. Every choice genuinely affects the result.", "用途与预算": "Usage & Budget", "用途": "Usage", "AI / 深度学习": "AI / Deep Learning", "3A 游戏": "AAA Gaming", "办公 / 剪辑": "Office / Editing", "¥15,000（锁定）": "¥15,000 (locked)", "¥18,000（不可选）": "¥18,000 (not selectable)", "预算策略": "Budget strategy", "显卡优先（推荐）": "GPU first (recommended)", "各项均衡": "Balanced", "尽量省钱": "Save money", "预期用途强度": "Expected workload intensity", "重度 / 长时间满载": "Heavy / long full-load", "日常 / 中等": "Daily / medium", "轻度 / 偶尔用": "Light / occasional", "性能档位": "Performance tier", "不限（预算内最强）": "Any (best within budget)", "5060Ti / 9060XT 级": "5060Ti / 9060XT class", "5070Ti / 9070XT 级": "5070Ti / 9070XT class", "5080 级": "5080 class", "显存底线": "VRAM floor", "不限": "Any", "加速生态": "Acceleration ecosystem", "必须 CUDA（N 卡）": "CUDA required (NVIDIA)", "不限（可用 A 卡 / Intel）": "Any (AMD / Intel allowed)", "显卡品牌": "GPU brand", "七彩虹": "Colorful", "影驰": "GALAX", "耕升": "Gainward", "华硕": "ASUS", "映众": "Inno3D", "索泰": "ZOTAC", "蓝宝石": "Sapphire", "讯景": "XFX", "蓝戟": "Gunnir", "铭瑄": "MAXSUN", "内存 / 固态": "RAM / SSD", "内存容量": "RAM capacity", "内存偏好": "RAM preference", "够用省钱": "Enough & save", "高频（6400+）": "High frequency (6400+)", "固态档位": "SSD tier", "主流（TLC）": "Mainstream (TLC)", "旗舰（990PRO/SN850X）": "Flagship (990PRO/SN850X)", "系统盘容量": "System drive capacity", "平台 / CPU": "Platform / CPU", "平台": "Platform", "AM5（推荐）": "AM5 (recommended)", "CPU 档位": "CPU tier", "够用（预算给显卡）": "Enough (budget to GPU)", "均衡": "Balanced", "高端": "High-end", "主板规格": "Motherboard form factor", "M-ATX 主流": "M-ATX mainstream", "ATX 大板": "ATX full-size", "无线网卡": "Wireless", "必须 WiFi": "WiFi required", "散热 / 机箱 / 电源": "Cooler / Case / PSU", "散热器": "Cooler", "够用风冷": "Enough air cooler", "静音 / 高端风冷": "Quiet / high-end air", "机箱": "Case", "性价比": "Value", "主流海景房": "Mainstream panoramic", "电源瓦数": "PSU wattage", "电源品牌": "PSU brand", "振华": "Super Flower", "海韵": "Seasonic", "九州风神": "DeepCool", "所有型号都带公开出处，且来自已收录清单；这是规则推荐不是全市场最优。硬性要求（显存/插槽/电源瓦数/TLC）不会为凑预算而放宽；重度用途会自动抬高散热与电源档位。达标也不等于必须出手。": "All models have public sources and come from the catalog; rules-based recommendation, not whole-market optimum. Hard requirements (VRAM/socket/PSU wattage/TLC) are never relaxed to fit budget; heavy usage auto-raises cooler and PSU tiers. Meeting budget does not mean you must buy.", "修改目标配置": "Edit Target Build", "下拉选项均来自已查证的公开行情，每项标注品牌型号、出处与口径，可分别选择。预算默认锁定，修改即视为自行变更决策前提。商品页挂牌价不采信为成交价。": "All dropdown options come from verified public market data; each lists brand/model, source and basis, selectable independently. Budget is locked by default; editing is treated as your own change to the decision premise. Listed prices are not transaction prices.", "只从本面板已收录的带出处型号中挑选，不引入清单外产品": "Only picks sourced models cataloged in this panel; no out-of-list products", "必须有": "Required", "不需要": "Not needed", "按当前预算生成并填入下拉": "Generate at current budget and fill dropdowns", "规则：守住显存/平台/电源底线 → 在预算内优先把钱花在显卡；AMD/A 卡与 Intel Arc 在 CUDA=必须有 时自动排除。推荐结果是已收录清单的组合，不是全市场最优，也不构成出手建议。": "Rules: guard VRAM/platform/PSU baseline → prioritize GPU within budget; AMD/AMD GPUs and Intel Arc are auto-excluded when CUDA=Required. Result is a catalog combination, not whole-market optimum, nor a buy recommendation.", "七彩虹 战斧 RTX 5050 8GB · ¥2,429（好评98%）": "Colorful RTX 5050 8GB · ¥2,429 (98% positive)", "影驰 圣刃 RTX 5050 · ¥2,799（好评100%）": "GALAX RTX 5050 · ¥2,799 (100% positive)", "微星 魔龙 RTX 5060 8GB · ¥4,299": "MSI RTX 5060 8GB · ¥4,299", "技嘉 雪鹰 AERO OC 5060Ti 16G · ¥7,399（当前）": "Gigabyte AERO OC 5060Ti 16G · ¥7,399 (current)", "影驰 魔刃 MAX RTX 5060 Ti 16GB · ¥5,799（好评98%）": "GALAX RTX 5060 Ti 16GB · ¥5,799 (98% positive)", "七彩虹 iGame Ultra W RTX 5060 Ti 16GB · ¥6,799": "Colorful iGame Ultra W RTX 5060 Ti 16GB · ¥6,799", "耕升 踏雪X3 OC 5060Ti 16G · ¥3,499": "Gainward 5060Ti 16G · ¥3,499", "华硕 TUF RTX 5060 Ti 16GB · ¥7,999": "ASUS TUF RTX 5060 Ti 16GB · ¥7,999", "映众 雪域冰龙 RTX 5070 12GB · ¥8,499（好评96%）": "Inno3D RTX 5070 12GB · ¥8,499 (96% positive)", "索泰 SOLID CORE RTX 5070 Ti 16GB · ¥7,199": "ZOTAC SOLID CORE RTX 5070 Ti 16GB · ¥7,199", "技嘉 魔鹰 OC RTX 5070 Ti 16GB · ¥12,999（好评100%）": "Gigabyte GAMING OC RTX 5070 Ti 16GB · ¥12,999 (100% positive)", "影驰 HOF LAB RTX 5080 16GB · ¥13,999": "GALAX HOF LAB RTX 5080 16GB · ¥13,999", "七彩虹 iGame AD RTX 5080 16GB · ¥21,299（好评100%）": "Colorful iGame AD RTX 5080 16GB · ¥21,299 (100% positive)", "华硕 ROG 夜神 RTX 5080 16GB · ¥26,519": "ASUS ROG ASTRAL RTX 5080 16GB · ¥26,519", "蓝宝石 脉动 RX 9060 XT 16GB · ¥4,999": "Sapphire RX 9060 XT 16GB · ¥4,999", "讯景 海外版 RX 9070 XT 16GB · ¥6,999": "XFX RX 9070 XT 16GB · ¥6,999", "技嘉 魔鹰 RX 9070 XT 16GB · ¥7,249（好评98%）": "Gigabyte GAMING OC RX 9070 XT 16GB · ¥7,249 (98% positive)", "蓝戟 Index Intel Arc B580 12GB · ¥2,199": "Gunnir Index Intel Arc B580 12GB · ¥2,199", "铭瑄 iCraft Intel Arc B580 12GB · ¥2,969（第三方）": "MAXSUN iCraft Intel Arc B580 12GB · ¥2,969 (3rd party)", "金百达银爵 32GB · ¥3,459（当前）": "KingBank 32GB · ¥3,459 (current)", "金士顿FURY 32GB · ¥3,789": "Kingston FURY 32GB · ¥3,789", "七彩虹战斧夜影 32GB · ¥3,499": "Colorful 32GB · ¥3,499", "光威神武 16GB · ¥1,899（单条）": "Gloway 16GB · ¥1,899 (single)", "玖合玲珑 16GB · ¥1,699（单条）": "Jiuhe 16GB · ¥1,699 (single)", "阿斯加特女武神II 32GB · ¥4,319": "ASGARD Valkyrie II 32GB · ¥4,319", "金百达星刃 8000 32GB · ¥4,599": "KingBank 8000 32GB · ¥4,599", "金士顿Renegade 6400 32GB · ¥5,899": "Kingston Renegade 6400 32GB · ¥5,899", "固态硬盘": "SSD", "七彩虹SL500 2TB · ¥1,249（SATA）": "Colorful SL500 2TB · ¥1,249 (SATA)", "宏碁掠夺者GM6 2TB · ¥1,699（QLC）": "Acer Predator GM6 2TB · ¥1,699 (QLC)", "梵想S500Pro 2TB · ¥1,699（TLC）": "Fanxiang S500Pro 2TB · ¥1,699 (TLC)", "致态Ti600 2TB · ¥1,865（QLC 好评75%）": "ZhiTai Ti600 2TB · ¥1,865 (QLC, 75% positive)", "致态TiPlus7100s 2TB · ¥1,999（当前）": "ZhiTai TiPlus7100s 2TB · ¥1,999 (current)", "三星 990 PRO 2TB · ¥2,884": "Samsung 990 PRO 2TB · ¥2,884", "处理器": "CPU", "AMD R7 7700 盒装 · ¥1,598（当前）": "AMD R7 7700 boxed · ¥1,598 (current)", "AMD R5 5600 散片 · ¥689": "AMD R5 5600 tray · ¥689", "Intel i5-14400 散片 · ¥1,019": "Intel i5-14400 tray · ¥1,019", "Intel i5-12600KF 散片 · ¥899": "Intel i5-12600KF tray · ¥899", "AMD R7 7700 散片 · ¥1,199（好评98%）": "AMD R7 7700 tray · ¥1,199 (98% positive)", "Intel i5-14600K 散片 · ¥1,489": "Intel i5-14600K tray · ¥1,489", "主板": "Motherboard", "微星 B650M 迫击炮 · ¥1,139（当前）": "MSI B650M MORTAR · ¥1,139 (current)", "华硕 PRIME A520M-K D4 · ¥379": "ASUS PRIME A520M-K D4 · ¥379", "华硕 PRIME B760M-F D4 · ¥589": "ASUS PRIME B760M-F D4 · ¥589", "技嘉 B650M-K · ¥649": "Gigabyte B650M-K · ¥649", "微星 PRO B760M-A DDR4 · ¥799": "MSI PRO B760M-A DDR4 · ¥799", "微星 B760M-A DDR4 · ¥849": "MSI B760M-A DDR4 · ¥849", "华硕 TUF B850M-PLUS WIFI · ¥1,289": "ASUS TUF B850M-PLUS WIFI · ¥1,289", "微星 PRO B860M-A WIFI · ¥1,299": "MSI PRO B860M-A WIFI · ¥1,299", "技嘉 B850M 雪鹰 WIFI7 · ¥1,499": "Gigabyte B850M AERO WIFI7 · ¥1,499", "华硕 TUF B650-PLUS WIFI · ¥1,699": "ASUS TUF B650-PLUS WIFI · ¥1,699", "利民 PA120 SE ARGB · ¥169（当前）": "Thermalright PA120 SE ARGB · ¥169 (current)", "酷冷至尊 暴雪400 · ¥59": "Cooler Master Blizzard 400 · ¥59", "九州风神 玄冰600性能版 · ¥109": "DeepCool Gammaxx 600 Pro · ¥109", "利民 PA120 SE · ¥139": "Thermalright PA120 SE · ¥139", "利民 PS120 SE · ¥177": "Thermalright PS120 SE · ¥177", "九州风神 AN600 · ¥189": "DeepCool AN600 · ¥189", "德商德静界 Pure Rock Pro 3 · ¥259": "be quiet! Pure Rock Pro 3 · ¥259", "猫头鹰 NH-U12S Redux · ¥322": "Noctua NH-U12S Redux · ¥322", "酷冷至尊 Hyper 612 Pro · ¥389": "Cooler Master Hyper 612 Pro · ¥389", "德商德静界 Dark Rock Pro 5 · ¥569": "be quiet! Dark Rock Pro 5 · ¥569", "猫头鹰 NH-D15 · ¥594": "Noctua NH-D15 · ¥594", "玩嘉 问界PLUS · ¥379（当前）": "Wanjia Wenjie PLUS · ¥379 (current)", "长城 阿基米德KM16 · ¥150": "Great Wall Archimedes KM16 · ¥150", "航嘉 S960 · ¥169": "Huntkey S960 · ¥169", "先马 朱雀5 工作站 · ¥199": "SAMA Vermilion 5 Workstation · ¥199", "先马 黑洞PRO · ¥249": "SAMA Black Hole PRO · ¥249", "玩嘉 孤勇者PLUS · ¥259": "Wanjia Lone Warrior PLUS · ¥259", "爱国者 扶摇百里 · ¥299": "Aigo Fuyao Baili · ¥299", "先马 风洞PRO 白 · ¥322（好评96%）": "SAMA Wind Tunnel PRO White · ¥322 (96% positive)", "长城 海王星H5 · ¥339": "Great Wall Neptune H5 · ¥339", "骨伽 乘风MX600 MAX · ¥499": "Cougar MX600 MAX · ¥499", "爱国者 星璨大岚 · ¥599": "Aigo Star Cluster · ¥599", "联力 包豪斯O11 Vision · ¥649": "Lian Li O11 Vision · ¥649", "乔思伯 BO400 · ¥1,499": "Jonsbo BO400 · ¥1,499", "电源": "PSU", "航嘉 AX850P 850W · ¥599（当前）": "Huntkey AX850P 850W · ¥599 (current)", "利民 TR-KG850-W 850W · ¥334": "Thermalright TR-KG850-W 850W · ¥334", "航嘉 WD750K 750W · ¥399": "Huntkey WD750K 750W · ¥399", "鑫谷 GM850W 冰山版 · ¥439（好评100%）": "Segotep GM850W Ice · ¥439 (100% positive)", "航嘉 WD850K 850W · ¥458": "Huntkey WD850K 850W · ¥458", "九州风神 PQ1000G 白 · ¥529": "DeepCool PQ1000G White · ¥529", "航嘉 GX850M 850W · ¥559": "Huntkey GX850M 850W · ¥559", "微星 PRO MAX 1000P · ¥629": "MSI PRO MAX 1000P · ¥629", "振华 LEADEX III 850W · ¥679": "Super Flower LEADEX III 850W · ¥679", "航嘉 MVP P850 · ¥859": "Huntkey MVP P850 · ¥859", "海韵 FOCUS GX 850W · ¥999": "Seasonic FOCUS GX 850W · ¥999", "海韵 FOCUS GX-1000 · ¥1,199": "Seasonic FOCUS GX-1000 · ¥1,199", "预算": "Budget", "¥8,000 · 入门": "¥8,000 · Entry", "¥10,000 · 主流": "¥10,000 · Mainstream", "¥12,000 · 进阶": "¥12,000 · Advanced", "¥15,000 · 当前锁定": "¥15,000 · currently locked", "¥20,000（不可选）": "¥20,000 (not selectable)", "¥25,000（不可选）": "¥25,000 (not selectable)", "自定义金额…": "Custom amount…", "预算硬锁上限 ¥15,000：可下调，不可上调。高于上限的输入会自动按 ¥15,000 处理。": "Budget hard cap ¥15,000: can decrease, not increase. Inputs above cap are automatically treated as ¥15,000.", "按当前下拉选项测算": "Calculate from current dropdown selections", "显卡 7399 + 内存 3459 + SSD 1999 + CPU 1598 + 主板 1139 + 散热 169 + 机箱 379 + 电源 599": "GPU 7399 + RAM 3459 + SSD 1999 + CPU 1598 + mobo 1139 + cooler 169 + case 379 + PSU 599", "未达成 · 超预算 ¥1,741": "Not met · over budget ¥1,741", "应用到看板": "Apply to dashboard", "导出配置 JSON": "Export JSON", "恢复默认配置": "Restore defaults", "导出的是当前配置，可保存或分享。图表历史走势为默认配置的真实数据，换型号后仅作参考，不代表新型号走势。": "Exports the current config for saving or sharing. Chart history is real data for the default config; after changing models it is for reference only, not the new model's trend.", "外观：深色 / 浅色 / 跟随系统": "Appearance: dark / light / system", "一键隐藏或显示桌面金额": "Toggle hiding desktop amounts", "点击修改预算": "Click to edit budget", "点击金额查看出处与口径": "Click amount to view source and basis", "预算硬锁 ¥15,000，不可上调": "Budget hard-locked ¥15,000, no increase", "32GB 内存价格趋势折线图": "32GB RAM price trend line chart", "RTX 5060 Ti 16GB 价格走势折线图": "RTX 5060 Ti 16GB price trend line chart", "目标配置整机四项成本横向柱状图": "Target build four-item cost horizontal bar chart", "目标配置整机总价与预算线柱状图": "Target build total vs budget line bar chart", "CPU 卡通图标": "CPU icon", "显卡卡通图标": "GPU icon", "内存卡通图标": "RAM icon", "固态硬盘卡通图标": "SSD icon", "主板卡通图标": "Motherboard icon", "电源卡通图标": "PSU icon", "散热器卡通图标": "Cooler icon", "机箱卡通图标": "Case icon", "预算快捷档位": "Budget quick tiers", "整机预算": "System budget", "例如：预算一万五，主要做 AI 绘画，偶尔打打游戏，显卡最好是 N 卡": "e.g. budget 15k, mainly AI art, occasional games, prefer NVIDIA GPU", "显卡 5060Ti 16G": "GPU 5060Ti 16G", "内存 32GB": "RAM 32GB", "固定项": "Fixed items", "技嘉参考价 ¥7,399": "Gigabyte reference ¥7,399", "京东常卖价 ¥4,749": "JD typical price ¥4,749", "史低 ¥4,519": "Historical low ¥4,519", "预算线": "Budget line", "较基准 · 持平": "vs baseline · flat", "达标": "Met", "临界": "Borderline", "基于 ¥": "Based on ¥", "估算": "estimate", "当前预算与硬约束下没有合规组合：请放宽显存/平台/CUDA/品牌条件，或提高预算。推荐只从带出处的已收录型号中挑选，不引入清单外产品。": "No compliant combo under current budget and hard constraints: relax VRAM/platform/CUDA/brand conditions, or raise budget. Only sourced catalog models are recommended; no out-of-list products.", "用途「3A游戏」：CPU/主板放宽以配高端卡。": "Usage \"AAA gaming\": CPU/motherboard relaxed to fit a high-end GPU.", "用途「": "Usage \"", "AI/深度学习": "AI/Deep Learning", "办公/剪辑": "Office/Editing", "」：CPU/主板取够用款，预算优先给显卡。": "\": CPU/motherboard set to adequate, budget prioritized to GPU.", "出处｜": "Source | ", "显卡 ·": "GPU ·", "内存 ·": "RAM ·", "固态硬盘 ·": "SSD ·", "固定项 ·": "Fixed ·", "目标配置": "Target build", "预算 ¥": "Budget ¥", "· 不上调": "· no increase", "当前配置整机": "Current config system", "自定义配置仅显示当前总价与预算线；原情景基于默认配置": "Custom config shows only current total and budget line; original scenarios are based on the default config", "游戏": "Gaming", "打游戏": "Gaming", "电竞": "Esports", "原神": "Genshin", "单机": "Single-player", "办公": "Office", "剪辑": "Editing", "剪视频": "Video editing", "视频": "Video", "文档": "Documents", "表格": "Spreadsheets", "上网": "Browsing", "网课": "Online courses", "写文档": "Writing docs", "人工智能": "AI", "绘画": "Drawing", "画图": "Drawing", "生图": "Image gen", "大模型": "LLM", "深度学习": "Deep learning", "训练": "Training", "推理": "Inference", "炼丹": "Training", "跑模型": "Running models", "同时提到其他用途，按要求更高的 AI 优先配置": "Other uses also mentioned; AI (higher demand) takes priority", "同时提到办公，按要求更高的游戏配置": "Office also mentioned; gaming (higher demand) takes priority", "通用（未识别特定用途，按 AI 目标配置）": "General (no specific use identified, using AI target config)", "n卡": "NVIDIA", "英伟达": "NVIDIA", "按你的要求保留 CUDA（N 卡）": "Keeping CUDA (NVIDIA) as requested", "a卡": "AMD GPU", "amd 显卡": "AMD GPU", "按你的要求放开 CUDA 限制（可用 A 卡）": "Lifting CUDA restriction as requested (AMD GPU allowed)", "英特尔": "Intel", "酷睿": "Core", "按你的要求用 Intel 平台": "Using Intel platform as requested", "按你说的预算收紧到 ¥": "Tightening budget to ¥", "你说的预算高于锁定值，已按锁定预算 ¥": "Your budget exceeds the locked value; using locked budget ¥", "处理": "processed", "请先说一句话，或点上面的快捷场景（可多选）。": "Please describe your use in one sentence, or tap a quick scenario above (multi-select).", "，需 N 卡": ", NVIDIA required", "保留 CUDA（N 卡）": "Keep CUDA (NVIDIA)", "不限 CUDA": "No CUDA limit", "Intel 平台": "Intel platform", "AM5 平台": "AM5 platform", "· 偏好": "· preference", "完成": "Done", "当前要求与预算下，已收录清单里没有合规组合。可放宽显存档位、CUDA、平台或电源品牌等条件；硬性底线（插槽/瓦数/TLC）不会被放宽来凑数。推荐只从带出处的已收录型号中挑选。": "No compliant combo in the catalog under current requirements and budget. Relax VRAM tier, CUDA, platform or PSU brand; hard baselines (socket/wattage/TLC) are never relaxed. Only sourced catalog models are recommended.", "显卡优先": "GPU first", "省钱": "Save money", "说明": "Notes", "当前目标配置及各配件品牌型号、价格与出处。": "Current target build with each component's brand/model, price and source.", "监测配置": "Monitored config", "价格与出处": "Prices & sources", "价格": "Price", "出处与口径": "Source & basis", "固定项合计": "Fixed items total", "目标配置测算": "Target build calculation", "明细": "Details", "整机估算": "System estimate", "余额": "Balance", "状态": "Status", "我的配置.json": "my-build.json", "正在读取本地已查证快照…": "Reading local verified snapshot…", "价格序列.json?t=": "prices.json?t=", "当前快照": "Current snapshot", "快照字段缺失": "Snapshot fields missing", "日期": "Date", "未知": "Unknown", "型号": "Model", "来源": "Source", "，三项价格已刷新": ", three prices refreshed", "；清单未含快照价，当前显示保留": "; catalog lacks snapshot prices, current display retained", "# 目标配置装机清单": "# Target Build Parts List", "## 配置明细": "## Configuration Details", "| 配件 | 品牌型号 | 价格 | 出处与口径 |": "| Part | Brand / Model | Price | Source & Basis |", "## 费用汇总": "## Cost Summary", "预算内余 ¥": "Remaining within budget ¥", "超预算 ¥": "Over budget ¥", "## 采购原则": "## Purchasing Principles", "- 全新正品、正规渠道、官方质保；排除二手、矿卡、翻新卡、魔改卡。": "- New genuine parts, official channels, official warranty; no used, mining, refurbished or modded cards.", "- 型号与装机时间不锁定；等待理由是市场机会，不是传闻产品。": "- Models and build timing not locked; waiting is based on market opportunity, not rumored products.", "- 达标 ≠ 必须出手，只报告是否达标，不替你决定出手。": "- Meeting budget ≠ must buy; only reports status, never decides for you.", "- 挂牌价不采信为成交价，下单前请核实当日实际成交价。": "- Listed prices are not transaction prices; verify same-day actual price before ordering.", "配置": "Config", "散热": "Cooling", "◐ 深色": "◐ Dark", "◐ 浅色": "◐ Light", "◐ 跟随系统": "◐ System", "当前外观：": "Current theme: ", "跟随系统": "System", "深色": "Dark", "浅色": "Light", "（点击切换）": " (click to switch)", "◉ 已隐藏": "◉ Hidden", "联网抓取": "Fetch online", ">文件在浏览器默认下载目录（通常为 ~/Downloads）；如需固定位置，请用桌面挂件右上角的导出按钮，它会写入 ~/Downloads/装机行情监测/配置导出/ 并显示完整路径。</span><br><span class=": ">File is in the browser's default download folder (usually ~/Downloads). For a fixed location, use the export button on the desktop widget's top-right; it writes to ~/Downloads/装机行情监测/配置导出/ and shows the full path.</span><br><span class=", "较基准 ${sign}¥${fmt(Math.abs(diff))}（${sign}${pct.toFixed(1)}%）": "vs baseline ${sign}¥${fmt(Math.abs(diff))} (${sign}${pct.toFixed(1)}%)", "达标 · 预算内余 ¥${fmt(diff)}": "Met · ¥${fmt(diff)} under budget", "临界 · 超预算 ¥${fmt(-diff)}": "Borderline · ¥${fmt(-diff)} over budget", "未达成 · 超预算 ¥${fmt(-diff)}": "Not met · ¥${fmt(-diff)} over budget", "显卡 ${fmt(c.gpu.price)} + 内存 ${fmt(c.ram.price)} + SSD ${fmt(c.ssd.price)} + CPU ${fmt(c.cpu.price)} + 主板 ${fmt(c.mb.price)} + 散热 ${fmt(c.cooler.price)} + 机箱 ${fmt(c.case.price)} + 电源 ${fmt(c.psu.price)}": "GPU ${fmt(c.gpu.price)} + RAM ${fmt(c.ram.price)} + SSD ${fmt(c.ssd.price)} + CPU ${fmt(c.cpu.price)} + mobo ${fmt(c.mb.price)} + cooler ${fmt(c.cooler.price)} + case ${fmt(c.case.price)} + PSU ${fmt(c.psu.price)}", "${c.gpu.name} + ${c.ram.name} + ${c.ssd.name}，整机约 ¥${fmt(total)}，${j.line}": "${c.gpu.name} + ${c.ram.name} + ${c.ssd.name}, system ≈ ¥${fmt(total)}, ${j.line}", "约 ¥${fmt(total)} · ${j.line}": "≈ ¥${fmt(total)} · ${j.line}", "已识别场景「${p.scene}」（显存≥${p.vram}GB${p.cuda?'，需 N 卡':''}，预算 ¥${fmt(p.budget)}），但在已收录清单里没有合规组合。可以放宽显存/品牌要求，或用「修改配置」手动挑选。推荐只从带出处的已收录型号中挑选，不引入清单外产品。": "Identified scenario \"${p.scene}\" (VRAM≥${p.vram}GB${p.cuda?', NVIDIA required':''}, budget ¥${fmt(p.budget)}), but no compliant combo in the catalog. Relax VRAM/brand requirements or pick manually via Edit Build. Only sourced catalog models are recommended; no out-of-list products.", "<b>已载入 ${dDate} 查证快照</b>${applied===3?'，三项价格已刷新':'；清单未含快照价，当前显示保留'}。<br>": "<b>Loaded verified snapshot from ${dDate}</b>${applied===3?', three prices refreshed':'; catalog lacks snapshot prices, current display retained'}.<br>", "<span class=\"src\">出处｜${src}<br>口径｜显卡价格分首发/促销/现货，挂牌价不采信为成交价。本价格为每日定时查证的公开渠道快照，非实时成交价；详见「修改配置」逐项出处。</span>": "<span class=\"src\">Source | ${src}<br>Basis | GPU prices use launch/promo/spot bases; listed prices are not transaction prices. This is a daily verified public-channel snapshot, not a live transaction price; see Edit Build for per-item sources.</span>", "<b>暂时读不到最新快照</b><br><span class=\"src\">请稍后重试；价格仍显示上一次查证结果，不会自动编造。</span>": "<b>Latest snapshot temporarily unavailable</b><br><span class=\"src\">Please retry later; prices still show the last verified result, never fabricated.</span>", "> 生成时间：${stamp}": "> Generated: ${stamp}", "> 行情快照：${snap}（每日查证的公开渠道价格，非实时成交价）": "> Market snapshot: ${snap} (daily verified public-channel prices, not live transaction prices)", "> 预算：¥${fmt(c.budget)}（锁定，不上调）": "> Budget: ¥${fmt(c.budget)} (locked, no increase)", "- 固定项五项合计：¥${fmt(fixed)}（处理器 / 主板 / 散热器 / 机箱 / 电源）": "- Five fixed items total: ¥${fmt(fixed)} (CPU / motherboard / cooler / case / PSU)", "- 整机估算：**¥${fmt(total)}**": "- System estimate: **¥${fmt(total)}**", "- 预算：¥${fmt(c.budget)}": "- Budget: ¥${fmt(c.budget)}", "- 差额：**${diff>=0?'预算内余 ¥'+fmt(diff):'超预算 ¥'+fmt(-diff)}**": "- Difference: **${diff>=0?'¥'+fmt(diff)+' under budget':'¥'+fmt(-diff)+' over budget'}**", "- 状态：**${j.word}**": "- Status: **${j.word}**", "目标配置_${snap||'配置'}.md": "target-build_${snap||'config'}.md", "<b>已导出 ${escMd(a.download)}</b><br><span class=\"src\">文件在浏览器默认下载目录（通常为 ~/Downloads）；如需固定位置，请用桌面挂件右上角的导出按钮，它会写入 ~/Downloads/装机行情监测/配置导出/ 并显示完整路径。</span><br><span class=\"src\">含当前八项品牌型号、价格与出处；整机 ¥${fmt(total)} · ${j.word}。价格为每日查证的快照，非实时成交价。</span>": "<b>Exported ${escMd(a.download)}</b><br><span class=\"src\">File is in the browser's default download folder (usually ~/Downloads). For a fixed location, use the export button on the desktop widget's top-right; it writes to ~/Downloads/装机行情监测/配置导出/ and shows the full path.</span><br><span class=\"src\">Includes all eight items' brand/model, price and source; system ¥${fmt(total)} · ${j.word}. Prices are daily verified snapshots, not live transaction prices.</span>", "<b>导出失败：${escMd(e.message)}</b><br><span class=\"src\">请稍后重试。</span>": "<b>Export failed: ${escMd(e.message)}</b><br><span class=\"src\">Please retry later.</span>", "<h4>${escMd(name)}</h4><div class=\"q num-safe\">¥${fmt(price)}</div><div>${escMd(src).replace(/；/g,'；<br>')}</div><div class=\"t\" style=\"margin-top:8px\">口径：已查证的公开渠道快照，挂牌价不采信为成交价；下单前请核实当日实际报价。</div>": "<h4>${escMd(name)}</h4><div class=\"q num-safe\">¥${fmt(price)}</div><div>${escMd(src).replace(/；/g,'；<br>')}</div><div class=\"t\" style=\"margin-top:8px\">Basis: verified public-channel snapshot; listed prices are not transaction prices; verify same-day actual quote before ordering.</div>", "装机行情 · 桌面挂件": "PC Build Market · Desktop Widget", "极简": "Mini", "标准": "Standard", "专业": "Pro", "整机": "System", "· 超预算": "· over budget", "技嘉 5060Ti 16G + 金百达 32GB + 致态 2TB": "Gigabyte 5060Ti 16G + KingBank 32GB + ZhiTai 2TB", "红=涨价/超支": "Red = up/over", "绿=降价/达标": "Green = down/met", "黄=临界": "Yellow = borderline", "显卡 技嘉 雪鹰 16G": "GPU Gigabyte AERO 16G", "参考价": "Reference", "内存 金百达 银爵 32G": "RAM KingBank 32G", "较上期 −1.1%": "vs last −1.1%", "SSD 致态 TiPlus7100s 2T": "SSD ZhiTai TiPlus7100s 2T", "沿用上期": "carried over", "固定项 AMD/微星/利民/玩嘉/航嘉": "Fixed AMD/MSI/Thermalright/Wanjia/Huntkey", "较上期 −¥20": "vs last −¥20", "12–1月": "Dec–Jan", "内存↑": "RAM↑", "显卡紧": "GPU tight", "✦ 一句话装机": "✦ One-Sentence Build", "说一句话就行，标签可多选（再点取消），不用选型号。自动在锁定预算内配好。": "Just say one sentence; tags support multi-select (tap again to deselect), no model picking needed. Auto-configures within locked budget.", "做 AI 绘画大模型": "AI art / LLM", "打 3A 游戏": "AAA gaming", "办公剪视频": "Office / video", "，不从对话上调。": ", not raised from chat.", "生成并应用": "Generate & apply", "3A游戏": "AAA gaming", "策略": "Strategy", "强度": "Intensity", "重度满载": "Heavy full-load", "日常中等": "Daily medium", "轻度": "Light", "档位": "Tier", "不限（最强）": "Any (best)", "5060Ti级": "5060Ti class", "5070Ti级": "5070Ti class", "5080级": "5080 class", "显存": "VRAM", "生态": "Ecosystem", "必须CUDA": "CUDA required", "不限(A卡)": "Any (AMD)", "品牌": "Brand", "高频": "High freq", "主流TLC": "Mainstream TLC", "旗舰": "Flagship", "CPU / 主板 / 机电散": "CPU / Mobo / Cooling-Power-Case", "CPU档位": "CPU tier", "够用": "Enough", "无线": "Wireless", "必须WiFi": "WiFi required", "静音高端": "Quiet high-end", "（仅用已收录型号）": "(catalog models only)", "需CUDA": "CUDA req.", "品牌不限": "Any brand", "按当前预算生成并填入": "Generate at current budget", "守住显存/平台/电源底线，预算内优先显卡；推荐只从带出处的已收录清单挑选。": "Guards VRAM/platform/PSU baseline, GPU first within budget; only sourced catalog models recommended.", "七彩虹战斧 RTX5050 8G · ¥2,429（好评98%）": "Colorful RTX5050 8G · ¥2,429 (98% positive)", "影驰圣刃 RTX5050 · ¥2,799（好评100%）": "GALAX RTX5050 · ¥2,799 (100% positive)", "微星魔龙 RTX5060 8G · ¥4,299": "MSI RTX5060 8G · ¥4,299", "影驰魔刃MAX RTX5060Ti 16G · ¥5,799（好评98%）": "GALAX RTX5060Ti 16G · ¥5,799 (98% positive)", "七彩虹iGame RTX5060Ti 16G · ¥6,799": "Colorful iGame RTX5060Ti 16G · ¥6,799", "耕升踏雪X3 5060Ti 16G · ¥3,499": "Gainward 5060Ti 16G · ¥3,499", "华硕TUF RTX5060Ti 16G · ¥7,999": "ASUS TUF RTX5060Ti 16G · ¥7,999", "映众冰龙 RTX5070 12G · ¥8,499（好评96%）": "Inno3D RTX5070 12G · ¥8,499 (96% positive)", "索泰SOLID RTX5070Ti 16G · ¥7,199": "ZOTAC SOLID RTX5070Ti 16G · ¥7,199", "技嘉魔鹰 RTX5070Ti 16G · ¥12,999（好评100%）": "Gigabyte GAMING RTX5070Ti 16G · ¥12,999 (100% positive)", "影驰HOF RTX5080 16G · ¥13,999": "GALAX HOF RTX5080 16G · ¥13,999", "七彩虹AD RTX5080 16G · ¥21,299（好评100%）": "Colorful AD RTX5080 16G · ¥21,299 (100% positive)", "华硕夜神 RTX5080 16G · ¥26,519": "ASUS ASTRAL RTX5080 16G · ¥26,519", "蓝宝石脉动 RX9060XT 16G · ¥4,999": "Sapphire RX9060XT 16G · ¥4,999", "讯景海外 RX9070XT 16G · ¥6,999": "XFX RX9070XT 16G · ¥6,999", "技嘉魔鹰 RX9070XT 16G · ¥7,249（好评98%）": "Gigabyte GAMING RX9070XT 16G · ¥7,249 (98% positive)", "蓝戟Index Intel Arc B580 12G · ¥2,199": "Gunnir Index Intel Arc B580 12G · ¥2,199", "铭瑄iCraft Intel Arc B580 12G · ¥2,969（第三方）": "MAXSUN iCraft Intel Arc B580 12G · ¥2,969 (3rd party)", "金百达银爵32G · ¥3,459（当前）": "KingBank 32G · ¥3,459 (current)", "金士顿FURY 32G · ¥3,789": "Kingston FURY 32G · ¥3,789", "七彩虹夜影32G · ¥3,499": "Colorful 32G · ¥3,499", "光威神武16G · ¥1,899": "Gloway 16G · ¥1,899", "玖合玲珑16G · ¥1,699": "Jiuhe 16G · ¥1,699", "女武神II 32G · ¥4,319": "Valkyrie II 32G · ¥4,319", "金百达星刃8000 · ¥4,599": "KingBank 8000 · ¥4,599", "掠夺者GM6 2T · ¥1,699": "Predator GM6 2T · ¥1,699", "梵想S500Pro 2T · ¥1,699": "Fanxiang S500Pro 2T · ¥1,699", "致态Ti600 2T · ¥1,865": "ZhiTai Ti600 2T · ¥1,865", "致态7100s 2T · ¥1,999（当前）": "ZhiTai 7100s 2T · ¥1,999 (current)", "R7 7700 盒装 · ¥1,598（当前）": "R7 7700 boxed · ¥1,598 (current)", "R5 5600 散片 · ¥689": "R5 5600 tray · ¥689", "i5-14400 散片 · ¥1,019": "i5-14400 tray · ¥1,019", "i5-12600KF 散片 · ¥899": "i5-12600KF tray · ¥899", "R7 7700 散片 · ¥1,199（好评98%）": "R7 7700 tray · ¥1,199 (98% positive)", "i5-14600K 散片 · ¥1,489": "i5-14600K tray · ¥1,489", "华硕 A520M-K D4 · ¥379": "ASUS A520M-K D4 · ¥379", "华硕 B760M-F D4 · ¥589": "ASUS B760M-F D4 · ¥589", "微星 PRO B760M-A · ¥799": "MSI PRO B760M-A · ¥799", "华硕 TUF B850M-PLUS · ¥1,289": "ASUS TUF B850M-PLUS · ¥1,289", "微星 PRO B860M-A · ¥1,299": "MSI PRO B860M-A · ¥1,299", "技嘉 B850M 雪鹰 · ¥1,499": "Gigabyte B850M AERO · ¥1,499", "华硕 TUF B650-PLUS · ¥1,699": "ASUS TUF B650-PLUS · ¥1,699", "九州风神 玄冰600 · ¥109": "DeepCool Gammaxx 600 · ¥109", "航嘉 AX850P · ¥599（当前）": "Huntkey AX850P · ¥599 (current)", "利民 TR-KG850-W · ¥334": "Thermalright TR-KG850-W · ¥334", "航嘉 WD750K · ¥399": "Huntkey WD750K · ¥399", "鑫谷 GM850W · ¥439（好评100%）": "Segotep GM850W · ¥439 (100% positive)", "航嘉 WD850K · ¥458": "Huntkey WD850K · ¥458", "航嘉 GX850M · ¥559": "Huntkey GX850M · ¥559", "自定义…": "Custom…", "金额": "Amount", "预算硬锁上限 ¥15,000：可下调，不可上调。": "Budget hard cap ¥15,000: can decrease, not increase.", "整机约": "System ≈", "应用": "Apply", "恢复默认": "Reset", "每项都可单独选品牌型号，价格均带公开出处；改配置后「涨跌」显示与默认配置的价差。图表为默认配置的历史走势，换型号后仅供参考。": "Each item selectable independently with public price sources; after editing, Up/Down shows the difference from default. Charts are default-config history; for reference only after model changes.", "导出配置为MD文件": "Export config as MD", "关闭挂件": "Close widget", "技嘉 雪鹰 AERO OC 5060Ti 16G + 金百达 银爵 DDR5 32GB + 致态 TiPlus7100s 2TB": "Gigabyte AERO OC 5060Ti 16G + KingBank DDR5 32GB + ZhiTai TiPlus7100s 2TB", "挂件尺寸模式": "Widget size mode", "上一个": "Previous", "下一个": "Next", "关闭": "Close", "例如：做AI绘画，偶尔打游戏，要N卡": "e.g. AI art, occasional games, NVIDIA GPU", "金士顿 FURY 32GB 月度最低券后价 · 粉象比价": "Kingston FURY 32GB monthly lowest coupon price · Fenxiang", "显卡 5060 Ti 16GB": "GPU 5060 Ti 16GB", "首发建议价 / 当前促销价，口径不同 · 虚线示意": "Launch MSRP / current promo, different bases · dashed shows direction", "固态硬盘 2TB": "SSD 2TB", "上市价 / 批发区间中值 / 晒单中值，口径不同 · 虚线示意": "Launch / wholesale midpoint / review midpoint, different bases · dashed shows direction", "价格趋势": " price trend", "当前预算与硬约束下没有合规组合，请放宽条件或提高预算。": "No compliant combo under current budget and hard constraints; relax conditions or raise budget.", "游戏向：CPU/主板放宽。": "Gaming: CPU/motherboard relaxed.", "AI/办公向：CPU/主板取够用款，预算优先显卡。": "AI/Office: CPU/motherboard adequate, budget to GPU.", "R7 7700 平台": "R7 7700 platform", "其他用途按 AI 优先": "Other uses default to AI priority", "按要求更高的游戏配置": "Gaming config (higher demand) as requested", "通用（按 AI 目标配置）": "General (AI target config)", "保留 N 卡": "Keep NVIDIA", "放开 A 卡": "Allow AMD GPU", "预算收紧 ¥": "Budget tightened to ¥", "预算高于锁定值，按锁定处理": "Budget above lock; using locked value", "请先说一句话或点快捷场景（可多选）。": "Say one sentence or tap a quick scenario (multi-select).", "要N卡": "Want NVIDIA", "不限CUDA": "No CUDA limit", "当前要求下清单里没有合规组合，请放宽档位/CUDA/平台/电源品牌。硬性底线不会放宽来凑数。": "No compliant combo under current requirements; relax tier/CUDA/platform/PSU brand. Hard baselines never relaxed.", "数据未内嵌": "Data not embedded", "，价格已刷新": ", prices refreshed", "<b>正在写入文件…</b>": "<b>Writing file…</b>", "达标 · 预算内余 ¥${fmt(d)}": "Met · ¥${fmt(d)} under budget", "临界 · 超预算 ¥${fmt(-d)}": "Borderline · ¥${fmt(-d)} over budget", "未达成 · 超预算 ¥${fmt(-d)}": "Not met · ¥${fmt(-d)} over budget", "整机 <b>¥${fmt(total)}</b> · ${label}<span class=\"over-amount\">¥${extra?extra[1]:'0'}</span>": "System <b>¥${fmt(total)}</b> · ${label}<span class=\"over-amount\">¥${extra?extra[1]:'0'}</span>", "场景「${p.scene}」在已收录清单里没有合规组合，试试放宽显存/品牌或手动选。只从带出处的已收录型号推荐。": "Scenario \"${p.scene}\" has no compliant combo in catalog; try relaxing VRAM/brand or pick manually. Only sourced catalog models recommended.", "<b>已载入 ${dDate} 查证快照</b>${applied===3?'，价格已刷新':'；清单未含快照价，当前显示保留'}。<br><span class=\"src\">出处｜${src}…<br>每日定时查证的公开渠道快照，非实时成交价。</span>": "<b>Loaded verified snapshot ${dDate}</b>${applied===3?', prices refreshed':'; catalog lacks snapshot prices, display retained'}.<br><span class=\"src\">Source | ${src}…<br>Daily verified public-channel snapshot, not live transaction price.</span>", "目标配置_${snap}.md": "target-build_${snap}.md", "含八项品牌型号 / 价格 / 出处；整机 ¥${fmt(total)} · ${j.word}。非实时成交价。": "Includes eight items' brand/model / price / source; system ¥${fmt(total)} · ${j.word}. Not a live transaction price.", "<b>已导出到文件夹</b><br><span class=\"src\">${escMd(path)}</span><br><span class=\"src\">${tail}</span>": "<b>Exported to folder</b><br><span class=\"src\">${escMd(path)}</span><br><span class=\"src\">${tail}</span>", "<b>已导出 ${escMd(filename)}</b><br><span class=\"src\">浏览器默认下载目录（通常为 ~/Downloads）；${tail}</span>": "<b>Exported ${escMd(filename)}</b><br><span class=\"src\">Browser default download folder (usually ~/Downloads); ${tail}</span>", "，不从对话中上调；要改预算请用「修改配置」。": ", not raised from chat; to change budget use Edit Build.", "\"></span>目标配置 ·": "\"></span>Target build ·", "价格趋势\">": " price trend\">", "' + s.title + '价格趋势": "' + s.title + ' price trend"};
+  var LANG = 'zh';
+  try { LANG = localStorage.getItem('pcbuild_lang') || 'zh'; } catch(e){}
+  if (LANG !== 'en') LANG = 'zh';
+  var APPLYING = false;
+
+  function translateText(s){
+    if (typeof s !== 'string' || !s) return s;
+    return DICT[s] !== undefined ? DICT[s] : s;
+  }
+  // 片段级翻译：处理「前缀 + 中文 + 后缀」的拼接文本
+  function translateSegments(s){
+    if (APPLYING) return s;
+    if (typeof s !== 'string' || s.indexOf('\u4e00') === -1) {
+      // 仍尝试整串匹配（可能含中文但首字符非中文）
+      if (typeof s === 'string' && DICT[s] !== undefined) return DICT[s];
+      return s;
+    }
+    if (DICT[s] !== undefined) return DICT[s];
+    // 对 HTML 字符串：只翻译标签外的文本片段
+    if (s.indexOf('<') !== -1) {
+      return s.split(/(<[^>]*>)/).map(function(part){
+        if (part.charAt(0) === '<') return part;
+        return DICT[part] !== undefined ? DICT[part] : part;
+      }).join('');
+    }
+    return s;
+  }
+
+  // TreeWalker：翻译页面里所有可见文本节点（跳过 script/style）
+  function walkText(root){
+    var w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, null, false);
+    var n;
+    while ((n = w.nextNode())) {
+      var p = n.parentNode;
+      if (!p) continue;
+      var tn = p.nodeName;
+      if (tn === 'SCRIPT' || tn === 'STYLE' || tn === 'TEMPLATE') continue;
+      if (p.hasAttribute && (p.hasAttribute('data-i18n-en') || p.hasAttribute('data-i18n-zh'))) continue;
+      var v = n.nodeValue;
+      if (!v || !/[\u4e00-\u9fff]/.test(v)) continue;
+      var t = DICT[v.trim()];
+      if (t !== undefined) n.nodeValue = v.replace(v.trim(), t);
+    }
+  }
+  function walkAttrs(root){
+    var els = (root || document.body).querySelectorAll('[title],[aria-label],[placeholder],[alt]');
+    for (var i=0;i<els.length;i++){
+      ['title','aria-label','placeholder','alt'].forEach(function(a){
+        var v = els[i].getAttribute(a);
+        if (v && DICT[v] !== undefined) els[i].setAttribute(a, DICT[v]);
+      });
+    }
+  }
+  function applyPairs(root){
+    var els=(root||document.body).querySelectorAll('[data-i18n-zh][data-i18n-en]');
+    var prev = APPLYING; APPLYING = true;
+    for(var i=0;i<els.length;i++){
+      var el=els[i];
+      var val = LANG==='en' ? el.getAttribute('data-i18n-en') : el.getAttribute('data-i18n-zh');
+      el.textContent = val;
+    }
+    APPLYING = prev;
+  }
+  function apply(root){
+    applyPairs(root);
+    if (LANG !== 'en' || APPLYING) return;
+    APPLYING = true;
+    try { walkText(root); walkAttrs(root); } catch(e){}
+    APPLYING = false;
+  }
+
+  // 拦截动态写入：把运行时生成的中文即时翻译
+  function hookDynamic(){
+    if (LANG !== 'en') return;
+    var EP = Element.prototype;
+    if (!EP.__i18nHooked) {
+      var setTC = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+      Object.defineProperty(Node.prototype, 'textContent', {
+        configurable: true, enumerable: true,
+        get: function(){ return setTC.get.call(this); },
+        set: function(v){ return setTC.set.call(this, translateSegments(v)); }
+      });
+      var setIH = Object.getOwnPropertyDescriptor(EP, 'innerHTML');
+      Object.defineProperty(EP, 'innerHTML', {
+        configurable: true, enumerable: true,
+        get: function(){ return setIH.get.call(this); },
+        set: function(v){ return setIH.set.call(this, translateSegments(v)); }
+      });
+      var oia = EP.insertAdjacentHTML;
+      EP.insertAdjacentHTML = function(pos, html){ return oia.call(this, pos, translateSegments(html)); };
+      var oiaT = EP.insertAdjacentText;
+      if (oiaT) EP.insertAdjacentText = function(pos, t){ return oiaT.call(this, pos, translateText(t)); };
+      var oSA = EP.setAttribute;
+      EP.setAttribute = function(name, value){
+        if (name === 'title' || name === 'aria-label' || name === 'placeholder' || name === 'alt') value = translateText(value);
+        return oSA.call(this, name, value);
+      };
+      var oCT = document.createTextNode;
+      document.createTextNode = function(t){ return oCT.call(document, translateSegments(t)); };
+      EP.__i18nHooked = true;
+    }
+  }
+
+  function setLang(l){
+    LANG = (l === 'en') ? 'en' : 'zh';
+    try { localStorage.setItem('pcbuild_lang', LANG); } catch(e){}
+    document.documentElement.setAttribute('data-lang', LANG);
+    // 刷新页签高亮
+    var bs = document.querySelectorAll('.lang-switch button');
+    for (var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-lang') === LANG);
+    if (LANG === 'en') { hookDynamic(); apply(document.body); }
+    else {
+      // 切回中文：重载以恢复所有原文（最稳妥，避免层层替换不可逆）
+      location.reload();
+    }
+  }
+  window.I18N = { dict: DICT, lang: function(){return LANG;}, set: setLang, apply: apply, translate: translateSegments };
+
+  function init(){
+    document.documentElement.setAttribute('data-lang', LANG);
+    applyPairs(document.body);
+    var bs = document.querySelectorAll('.lang-switch button');
+    for (var i=0;i<bs.length;i++){
+      bs[i].classList.toggle('on', bs[i].getAttribute('data-lang') === LANG);
+      bs[i].addEventListener('click', function(){ setLang(this.getAttribute('data-lang')); });
+    }
+    if (LANG === 'en') {
+      hookDynamic();
+      apply(document.body);
+      // 监听后续 DOM 变化（覆盖延迟渲染 / 用户交互生成的内容）
+      var mo = new MutationObserver(function(muts){
+        if (APPLYING) return;
+        for (var i=0;i<muts.length;i++){
+          var m = muts[i];
+          if (m.type === 'childList') {
+            for (var j=0;j<m.addedNodes.length;j++) {
+              var node = m.addedNodes[j];
+              if (node.nodeType === 1) apply(node);
+              else if (node.nodeType === 3 && node.parentNode) {
+                var pv = node.nodeValue;
+                if (pv && DICT[pv.trim()] !== undefined) node.nodeValue = pv.replace(pv.trim(), DICT[pv.trim()]);
+              }
+            }
+          }
+        }
+      });
+      mo.observe(document.body, {childList:true, subtree:true});
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+</head>
+<body>
+<script id="bundlePriceData" type="application/json">{}</script>
+<div class="widget" id="widgetRoot" data-mode="standard">
+  <header>
+    <div class="brand">
+      <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="3" fill="#1B1230" stroke="#A97BFF" stroke-width="1"/><path d="M4 12l3-4 2.5 2L14 5" fill="none" stroke="#22E3E8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text" title="装机指数 · 硬件行情监测" data-i18n-zh="装机指数" data-i18n-en="BUILD INDEX">装机指数</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:5px;flex:none;">
+      <span class="lang-switch" role="group" aria-label="Language / 语言"><span class="globe" aria-hidden="true">◎</span><button type="button" data-lang="zh" title="中文">中</button><button type="button" data-lang="en" title="English">EN</button></span><div class="date" id="wDataDate">11-27</div>
+      <button class="w-cfg-btn need" id="wNeedBtn" aria-label="一句话装机" title="一句话装机"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg></button>
+      <button class="w-cfg-btn pro" id="wProBtn" aria-label="一键生成最佳配置" title="一键生成最佳配置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
+      <button class="w-cfg-btn refresh" id="wRefresh" aria-label="获取最新价格" title="获取最新价格"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+      <button class="w-cfg-btn export" id="wExportBtn" aria-label="导出配置为MD文件" title="导出配置为MD文件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/></svg></button>
+      <button class="w-cfg-btn" id="wCfgBtn" aria-label="修改配置" title="修改配置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
+      <button class="w-cfg-btn close" id="wCloseBtn" aria-label="关闭挂件" title="关闭挂件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </header>
+
+  <div class="mode-tabs" id="wModeTabs" role="group" aria-label="挂件尺寸模式">
+    <button type="button" data-mode="mini">极简</button>
+    <button type="button" data-mode="standard" class="on">标准</button>
+    <button type="button" data-mode="pro">专业</button>
+  </div>
+
+  <div class="w-toast" id="wToast"></div>
+
+  <div class="verdict">
+    <div>
+      <div class="v-main" style="color:var(--red)">目标配置未达成</div>
+      <div class="v-sub">整机 <b>¥16,741</b> · 超预算 <span class="over-amount" style="color:#FF6B8A">¥1,741</span></div>
+    </div>
+    <div class="hero-rig" aria-hidden="true">
+      <svg viewBox="0 0 72 84" fill="none">
+        <defs>
+          <linearGradient id="rigBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2A2242"/><stop offset="1" stop-color="#0D0A18"/></linearGradient>
+          <linearGradient id="rigLight" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#C79BFF"/><stop offset=".5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#22E3E8"/></linearGradient>
+          <filter id="rigGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <rect x="15" y="7" width="42" height="61" rx="3" fill="url(#rigBody)" stroke="#A97BFF" stroke-opacity=".55"/>
+        <rect x="19" y="11" width="26" height="53" rx="2" fill="#080614" stroke="#22E3E8" stroke-opacity=".28"/>
+        <circle cx="32" cy="30" r="9" stroke="#22E3E8" stroke-opacity=".75" filter="url(#rigGlow)"/>
+        <circle cx="32" cy="30" r="3" fill="#22E3E8" fill-opacity=".7"/>
+        <path d="M32 21v18M23 30h18M26 24l12 12M38 24L26 36" stroke="#22E3E8" stroke-opacity=".35" stroke-width=".8"/>
+        <circle cx="32" cy="52" r="6" stroke="#22E3E8" stroke-opacity=".5"/>
+        <rect x="49" y="11" width="3" height="53" rx="1.5" fill="url(#rigLight)" filter="url(#rigGlow)"/>
+        <path d="M20 66h24" stroke="#A97BFF" stroke-opacity=".4" stroke-dasharray="1 2"/>
+        <circle cx="56" cy="12" r="1" fill="#22E3E8"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="target">
+    <div><div class="l">目标配置</div><div class="cfg" title="技嘉 雪鹰 AERO OC 5060Ti 16G + 金百达 银爵 DDR5 32GB + 致态 TiPlus7100s 2TB">技嘉 5060Ti 16G + 金百达 32GB + 致态 2TB</div></div>
+    <div class="res" style="color:var(--red)">未达成</div>
+  </div>
+  <div class="ckey"><span class="up">红=涨价/超支</span> · <span class="down">绿=降价/达标</span> · <span style="color:var(--amber)">黄=临界</span></div>
+
+  <div class="prices">
+    <div class="p-row"><div class="p-name">显卡 技嘉 雪鹰 16G</div><div class="p-right"><span class="p-val">¥7,399</span><span class="p-delta flat">参考价</span></div></div>
+    <div class="p-row"><div class="p-name">内存 金百达 银爵 32G</div><div class="p-right"><span class="p-val">¥3,459</span><span class="p-delta down">较上期 −1.1%</span></div></div>
+    <div class="p-row"><div class="p-name">SSD 致态 TiPlus7100s 2T</div><div class="p-right"><span class="p-val">¥1,999</span><span class="p-delta flat">沿用上期</span></div></div>
+    <div class="p-row"><div class="p-name">固定项 AMD/微星/利民/玩嘉/航嘉</div><div class="p-right"><span class="p-val">¥3,884</span><span class="p-delta down">较上期 −¥20</span></div></div>
+  </div>
+
+  <div class="trend">12–1月 <span class="up">内存↑</span> · <span class="down">SSD→</span> · <span class="flat">显卡紧</span></div>
+
+  <div class="chart">
+    <div class="chart-head">
+      <span class="chart-title" id="cTitle">内存 32GB</span>
+      <div class="chart-nav">
+        <div class="chart-dots" id="dots"><span class="on"></span><span></span><span></span></div>
+        <button id="prev" aria-label="上一个">‹</button>
+        <button id="next" aria-label="下一个">›</button>
+      </div>
+    </div>
+    <div class="viewport" id="viewport">
+      <div class="track" id="track">
+        <div class="slide" data-i="0"></div>
+        <div class="slide" data-i="1"></div>
+        <div class="slide" data-i="2"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cfg-panel" id="needPanel" role="dialog" aria-label="一句话装机">
+    <div class="cp-head">✦ 一句话装机<button id="needClose" aria-label="关闭">×</button></div>
+    <div style="font-size:9px;color:var(--muted);line-height:1.5;">说一句话就行，标签可多选（再点取消），不用选型号。自动在锁定预算内配好。</div>
+    <div class="need-chips">
+      <button type="button" class="need-chip">做 AI 绘画大模型</button>
+      <button type="button" class="need-chip">打 3A 游戏</button>
+      <button type="button" class="need-chip">办公剪视频</button>
+    </div>
+    <textarea class="need-input" id="wNeedText" placeholder="例如：做AI绘画，偶尔打游戏，要N卡"></textarea>
+    <div class="need-budget">预算沿用锁定值 <b id="wNeedBudget">¥15,000</b>，不从对话上调。</div>
+    <div class="cp-actions" style="margin-top:6px;"><button class="primary" id="wNeedGen">生成并应用</button></div>
+    <div class="need-result" id="wNeedResult" style="display:none;"></div>
+  </div>
+
+  <div class="cfg-panel" id="proPanel" role="dialog" aria-label="一键生成最佳配置">
+    <div class="cp-head">🔧 一键生成最佳配置<button id="proClose" aria-label="关闭">×</button></div>
+    <div class="pro-sec"><h3>用途与预算</h3><div class="pro-grid">
+      <label>用途<select id="pUse"><option value="ai">AI/深度学习</option><option value="game">3A游戏</option><option value="office">办公/剪辑</option></select></label>
+      <label>预算<select id="pBudget"><option value="12000">¥12,000</option><option value="15000" selected>¥15,000</option><option value="18000" disabled title="预算硬锁 ¥15,000，不可上调">¥18,000（不可选）</option></select></label>
+      <label>策略<select id="pBudgetStyle"><option value="gpu">显卡优先</option><option value="balanced">均衡</option><option value="save">省钱</option></select></label>
+      <label>强度<select id="pIntensity"><option value="heavy">重度满载</option><option value="normal" selected>日常中等</option><option value="light">轻度</option></select></label>
+    </div></div>
+    <div class="pro-sec"><h3>显卡</h3><div class="pro-grid">
+      <label>档位<select id="pGpuTier"><option value="0">不限（最强）</option><option value="2">5060Ti级</option><option value="3">5070Ti级</option><option value="4">5080级</option></select></label>
+      <label>显存<select id="pVram"><option value="16" selected>≥16GB</option><option value="12">≥12GB</option><option value="8">≥8GB</option><option value="0">不限</option></select></label>
+      <label>生态<select id="pCuda"><option value="1" selected>必须CUDA</option><option value="0">不限(A卡)</option></select></label>
+      <label>品牌<select id="pGpuBrand"><option value="">不限</option><option>七彩虹</option><option>影驰</option><option>微星</option><option>耕升</option><option>技嘉</option><option>华硕</option><option>映众</option><option>索泰</option><option>蓝宝石</option><option>讯景</option><option>蓝戟</option><option>铭瑄</option></select></label>
+    </div></div>
+    <div class="pro-sec"><h3>内存 / 固态</h3><div class="pro-grid">
+      <label>内存<select id="pRam"><option value="32" selected>32GB</option><option value="16">16GB</option></select></label>
+      <label>内存偏好<select id="pRamPref"><option value="cheap">够用省钱</option><option value="fast">高频</option></select></label>
+      <label>固态<select id="pSsd"><option value="main" selected>主流TLC</option><option value="top">旗舰</option></select></label>
+      <label>平台<select id="pPlat"><option value="am5" selected>AM5</option><option value="intel">Intel</option><option value="any">不限</option></select></label>
+    </div></div>
+    <div class="pro-sec"><h3>CPU / 主板 / 机电散</h3><div class="pro-grid">
+      <label>CPU档位<select id="pCpuTier"><option value="thrifty" selected>够用</option><option value="mid">均衡</option><option value="top">高端</option></select></label>
+      <label>无线<select id="pWifi"><option value="any" selected>不限</option><option value="wifi">必须WiFi</option></select></label>
+      <label>散热<select id="pCooler"><option value="cheap" selected>够用风冷</option><option value="quiet">静音高端</option></select></label>
+      <label>机箱<select id="pCase"><option value="cheap" selected>性价比</option><option value="mid">主流海景房</option><option value="premium">高端</option></select></label>
+      <label>电源瓦数<select id="pPsuWatt"><option value="750" selected>≥750W</option><option value="850">≥850W</option><option value="1000">≥1000W</option></select></label>
+      <label>电源品牌<select id="pPsuBrand"><option value="" selected>不限</option><option>航嘉</option><option>振华</option><option>海韵</option><option>九州风神</option></select></label>
+    </div></div>
+    <div class="cp-actions" style="margin-top:8px;"><button class="primary" id="wProGen">生成并应用</button></div>
+    <div class="need-result" id="wProResult" style="display:none;"></div>
+  </div>
+
+  <div class="cfg-panel" id="cfgPanel" role="dialog" aria-label="修改配置">
+    <div class="cp-head">修改目标配置<button id="cpClose" aria-label="关闭">×</button></div>
+    <div class="cp-smart">
+      <div class="cp-smart-title">一键生成最佳配置<span style="font-weight:400;color:var(--muted)">（仅用已收录型号）</span></div>
+      <div class="cp-smart-grid">
+        <select id="wSmartUse" aria-label="用途"><option value="ai">AI</option><option value="game">游戏</option><option value="office">办公</option></select>
+        <select id="wSmartVram" aria-label="显存底线"><option value="16">16GB</option><option value="12">12GB</option><option value="8">8GB</option><option value="0">不限</option></select>
+        <select id="wSmartCuda" aria-label="CUDA"><option value="1">需CUDA</option><option value="0">不需要</option></select>
+        <select id="wSmartPlatform" aria-label="平台"><option value="am5">AM5</option><option value="intel">Intel</option><option value="any">不限</option></select>
+        <select id="wSmartBrand" aria-label="显卡品牌"><option value="">品牌不限</option><option>七彩虹</option><option>影驰</option><option>微星</option><option>耕升</option><option>技嘉</option><option>华硕</option><option>映众</option><option>索泰</option><option>蓝宝石</option><option>讯景</option><option>蓝戟</option><option>铭瑄</option></select>
+      </div>
+      <button id="wSmartGen">按当前预算生成并填入</button>
+      <div class="cp-smart-reason" id="wSmartReason">守住显存/平台/电源底线，预算内优先显卡；推荐只从带出处的已收录清单挑选。</div>
+    </div>
+    <div class="cp-row"><span>显卡</span><select id="wGpu">
+      <option value="2429|七彩虹 战斧 GeForce RTX 5050 DUO 8GB|粉象比价11-25京东官方店券后2429，自营评价5000好评98%">七彩虹战斧 RTX5050 8G · ¥2,429（好评98%）</option>
+      <option value="2799|影驰 GeForce RTX 5050 圣刃 OC|粉象比价11-25京东官方店券后2799，评价14好评100%">影驰圣刃 RTX5050 · ¥2,799（好评100%）</option>
+      <option value="4299|微星 GeForce RTX 5060 8G GAMING TRIO OC|中关村在线11月排行榜京东售价4299，三风扇">微星魔龙 RTX5060 8G · ¥4,299</option>
+      <option value="7399|技嘉 雪鹰 AERO OC 5060Ti 16G|京东商品页11-27技嘉DIY旗舰店参考7399（评论1000/好评100%）；常卖价4749、史低4519属其他口径，挂牌不采信为成交价；当前目标配置" selected>技嘉 雪鹰 AERO OC 5060Ti 16G · ¥7,399（当前）</option>
+      <option value="5799|影驰 魔刃 MAX OC 5060Ti 16G|粉象比价11-23京东券后5799，评价500好评98%">影驰魔刃MAX RTX5060Ti 16G · ¥5,799（好评98%）</option>
+      <option value="6799|七彩虹 iGame Ultra W OC 5060Ti 16G|京东消费决策中心11-20参考6799">七彩虹iGame RTX5060Ti 16G · ¥6,799</option>
+      <option value="3499|耕升 踏雪X3 OC 5060Ti 16G|太平洋电脑网11-04促销3499">耕升踏雪X3 5060Ti 16G · ¥3,499</option>
+      <option value="7999|华硕 TUF O16G GAMING 5060Ti|京东消费决策中心11-20参考7999">华硕TUF RTX5060Ti 16G · ¥7,999</option>
+      <option value="8499|映众 雪域冰龙 5070 12G|京东商品页标价8499，评论200好评96%；挂牌不采信">映众冰龙 RTX5070 12G · ¥8,499（好评96%）</option>
+      <option value="7199|索泰 GeForce RTX 5070 Ti 16GB SOLID CORE OC WHITE|中关村在线11月排行榜售价7199，IceStorm3.0+VC均热板">索泰SOLID RTX5070Ti 16G · ¥7,199</option>
+      <option value="12999|技嘉 魔鹰 OC 5070Ti 16G|京东商品页挂牌12999，评论91好评100%；挂牌不采信">技嘉魔鹰 RTX5070Ti 16G · ¥12,999（好评100%）</option>
+      <option value="13999|影驰 GeForce RTX 5080 HOF OC LAB Deluxe-X|中关村在线11月排行榜售价13999">影驰HOF RTX5080 16G · ¥13,999</option>
+      <option value="21299|七彩虹 iGame GeForce RTX 5080 Advanced OC 16GB|京东决策中心参考21299，商品页评论1000好评100%">七彩虹AD RTX5080 16G · ¥21,299（好评100%）</option>
+      <option value="26519|华硕 ROG RTX5080-O16G 夜神|京东消费决策中心参考价26519，ROG旗舰16GB">华硕夜神 RTX5080 16G · ¥26,519</option>
+      <option value="4999|蓝宝石 RX 9060 XT 16G 脉动|京东决策中心90系横评4999，16GB/128bit/三风扇，长24cm">蓝宝石脉动 RX9060XT 16G · ¥4,999</option>
+      <option value="6999|讯景 RX 9070 XT 海外版 16GB|京东决策中心90系横评6999，16GB/256bit，长35cm">讯景海外 RX9070XT 16G · ¥6,999</option>
+      <option value="7249|技嘉 RX 9070 XT GAMING OC 16G 魔鹰|京东决策中心横评7249，商品页评论2000好评98%">技嘉魔鹰 RX9070XT 16G · ¥7,249（好评98%）</option>
+      <option value="2199|蓝戟 Intel Arc B580 Index 12G|中关村在线11月排行榜售价2199，20Xe核心/12GB/2850MHz">蓝戟Index Intel Arc B580 12G · ¥2,199</option>
+      <option value="2969|铭瑄 Intel Arc B580 iCraft 12G|什么值得买11月配置单2968.5，第三方店非自营需核质保">铭瑄iCraft Intel Arc B580 12G · ¥2,969（第三方）</option>
+    </select></div>
+    <div class="cp-row"><span>内存</span><select id="wRam">
+      <option value="3459|金百达 银爵 DDR5 32GB|京东商品页11-27自营旗舰店银爵DDR5 6000 32GB(16G×2) C36现价3459（评价5万/好评99%，常卖价3499）；当前" selected>金百达银爵32G · ¥3,459（当前）</option>
+      <option value="3789|金士顿 FURY DDR5 32GB|京东消费决策中心11-24券后3789">金士顿FURY 32G · ¥3,789</option>
+      <option value="3499|七彩虹 战斧·夜影 DDR5 6000 32GB|京东消费决策中心型号横评3499 CL36">七彩虹夜影32G · ¥3,499</option>
+      <option value="1899|光威 神武 DDR5 6000 16GB|京东消费决策中心型号横评1899 单条">光威神武16G · ¥1,899</option>
+      <option value="1699|玖合 玲珑 DDR5 6000 C28 16GB|装机堂11-21现价1699 单条">玖合玲珑16G · ¥1,699</option>
+      <option value="4319|阿斯加特 女武神II代 DDR5 6000 32GB|京东消费决策中心型号横评4319 CL28">女武神II 32G · ¥4,319</option>
+      <option value="4599|金百达 星刃 DDR5 8000 32GB|京东消费决策中心型号横评4599；需平台支持">金百达星刃8000 · ¥4,599</option>
+      <option value="5899|金士顿 FURY Renegade DDR5 6400 32GB|京东消费决策中心型号横评5899 CL32">Renegade 6400 · ¥5,899</option>
+    </select></div>
+    <div class="cp-row"><span>固态</span><select id="wSsd">
+      <option value="1249|七彩虹 SL500 2TB SATA|京东消费决策中心型号横评1249 SATA">SL500 2T · ¥1,249</option>
+      <option value="1699|宏碁 掠夺者 GM6 2TB|京东消费决策中心型号横评1699 QLC">掠夺者GM6 2T · ¥1,699</option>
+      <option value="1699|梵想 S500Pro 2TB|京东消费决策中心型号横评1699 PCIe3.0 TLC">梵想S500Pro 2T · ¥1,699</option>
+      <option value="1865|致态 Ti600 2TB|京东商品页1865 QLC 评论200好评75%">致态Ti600 2T · ¥1,865</option>
+      <option value="1999|致态 TiPlus7100s 2TB|什么值得买11-21自营1999；消费决策中心1959；当前" selected>致态7100s 2T · ¥1,999（当前）</option>
+      <option value="2398|WD_BLACK SN850X 2TB|京东消费决策中心11-24价2398">SN850X 2T · ¥2,398</option>
+      <option value="2884|三星 990 PRO 2TB|京东消费决策中心型号横评2884 TLC缓存">990PRO 2T · ¥2,884</option>
+    </select></div>
+    <div class="cp-row"><span>处理器</span><select id="wCpu">
+      <option value="1598|AMD Ryzen 7 7700 盒装|装机堂11-19盒装1598；当前" selected>R7 7700 盒装 · ¥1,598（当前）</option>
+      <option value="689|AMD Ryzen 5 5600 散片|装机猫11月散片689">R5 5600 散片 · ¥689</option>
+      <option value="1019|Intel i5-14400 散片|装机之家11月散片1019">i5-14400 散片 · ¥1,019</option>
+      <option value="899|Intel i5-12600KF 散片|装机猫11月散片899">i5-12600KF 散片 · ¥899</option>
+      <option value="1199|AMD Ryzen 7 7700 散片|京东商品页1199 评论2万好评98%">R7 7700 散片 · ¥1,199（好评98%）</option>
+      <option value="1489|Intel i5-14600K 散片|装机之家11月散片1489">i5-14600K 散片 · ¥1,489</option>
+      <option value="1090|AMD Ryzen 5 9600X|装机堂11-04 CPU 1090">R5 9600X · ¥1,090</option>
+      <option value="1439|AMD Ryzen 7 9700X|装机堂11-21 CPU 1439">R7 9700X · ¥1,439</option>
+      <option value="2199|Intel Ultra 7 270K Plus|中关村在线11-15配置单京东价2199">Ultra 7 270K Plus · ¥2,199</option>
+      <option value="2639|AMD Ryzen 7 9800X3D|装机堂11-16现价2639">R7 9800X3D · ¥2,639</option>
+    </select></div>
+    <div class="cp-row"><span>主板</span><select id="wMb">
+      <option value="1139|微星 MAG B650M MORTAR 迫击炮|京东商品页11-27 MAG B650M MORTAR WIFI 1139（晨旭装机店，评论100/好评91%）；当前" selected>微星 B650M 迫击炮 · ¥1,139（当前）</option>
+      <option value="379|华硕 PRIME A520M-K D4|装机猫11月主板379">华硕 A520M-K D4 · ¥379</option>
+      <option value="589|华硕 PRIME B760M-F D4|装机之家11月主板589">华硕 B760M-F D4 · ¥589</option>
+      <option value="649|技嘉 B650M-K|淘宝精选11月649 好评率未公示">技嘉 B650M-K · ¥649</option>
+      <option value="799|微星 PRO B760M-A DDR4|装机之家11月主板799">微星 PRO B760M-A · ¥799</option>
+      <option value="849|微星 B760M-A DDR4|装机猫11月主板849">微星 B760M-A DDR4 · ¥849</option>
+      <option value="1289|华硕 TUF GAMING B850M-PLUS WIFI|装机堂11-04主板1289">华硕 TUF B850M-PLUS · ¥1,289</option>
+      <option value="1299|微星 PRO B860M-A WIFI|中关村在线11-15配置单1299">微星 PRO B860M-A · ¥1,299</option>
+      <option value="1499|技嘉 B850M AORUS ELITE WIFI7 ICE|装机堂11-21主板1499">技嘉 B850M 雪鹰 · ¥1,499</option>
+      <option value="1699|华硕 TUF GAMING B650-PLUS WIFI|装机堂11-16主板1699">华硕 TUF B650-PLUS · ¥1,699</option>
+    </select></div>
+    <div class="cp-row"><span>散热</span><select id="wCooler">
+      <option value="169|利民 PA120 SE ARGB|中关村在线11-04配置单京东价169；当前" selected>利民 PA120 SE ARGB · ¥169（当前）</option>
+      <option value="59|酷冷至尊 暴雪400|什么值得买26年11月 平民必备59元">酷冷至尊 暴雪400 · ¥59</option>
+      <option value="109|九州风神 玄冰600性能版|京东消费决策中心6热管横评109">九州风神 玄冰600 · ¥109</option>
+      <option value="139|利民 PA120 SE|京东消费决策中心横评139；什么值得买133">利民 PA120 SE · ¥139</option>
+      <option value="177|利民 PS120 SE|什么值得买26年11月 综合首选177元">利民 PS120 SE · ¥177</option>
+      <option value="189|九州风神 AN600|京东消费决策中心下压式189 AM5扣具需注意">九州风神 AN600 · ¥189</option>
+      <option value="189|ID-COOLING IS-67-XT BLACK|京东消费决策中心6热管下压189">ID-COOLING IS-67-XT · ¥189</option>
+      <option value="259|德商德静界 Pure Rock Pro 3|什么值得买26年11月 工作站用259元">德商德静界 Pure Rock Pro 3 · ¥259</option>
+      <option value="322|猫头鹰 NH-U12S Redux|什么值得买26年11月 高端322元">猫头鹰 NH-U12S Redux · ¥322</option>
+      <option value="389|酷冷至尊 Hyper 612 Pro|京东消费决策中心横评389">酷冷至尊 Hyper 612 Pro · ¥389</option>
+      <option value="569|德商德静界 Dark Rock Pro 5|什么值得买26年11月 超频专用569元">德商德静界 Dark Rock Pro 5 · ¥569</option>
+      <option value="594|猫头鹰 NH-D15|什么值得买26年11月 口碑不错594元">猫头鹰 NH-D15 · ¥594</option>
+    </select></div>
+    <div class="cp-row"><span>机箱</span><select id="wCase">
+      <option value="379|玩嘉 问界PLUS|京东商品页11-27自营旗舰店问界PLUS黑色标准版379.05取整379（评价5万/好评97%，常卖价399），ATX显卡限长42cm；当前" selected>玩嘉 问界PLUS · ¥379（当前）</option>
+      <option value="150|长城机电 阿基米德KM16|中关村在线11-04配置单京东价150">长城 阿基米德KM16 · ¥150</option>
+      <option value="169|航嘉 S960|京东消费决策中心海景房横评169 仅M-ATX/ITX">航嘉 S960 · ¥169</option>
+      <option value="199|先马 朱雀5 工作站|京东消费决策中心中塔横评199 E-ATX">先马 朱雀5 工作站 · ¥199</option>
+      <option value="249|先马 黑洞PRO|中关村在线11-15配置单京东价249">先马 黑洞PRO · ¥249</option>
+      <option value="259|玩嘉 孤勇者PLUS彩虹版|京东消费决策中心全塔海景房横评259">玩嘉 孤勇者PLUS · ¥259</option>
+      <option value="299|爱国者 扶摇百里|京东消费决策中心中塔横评299 标配3风扇">爱国者 扶摇百里 · ¥299</option>
+      <option value="322|先马 风洞PRO 白色|京东自营322.05取整 评论5万好评96%">先马 风洞PRO 白 · ¥322（好评96%）</option>
+      <option value="339|长城 海王星H5|京东消费决策中心海景房横评339">长城 海王星H5 · ¥339</option>
+      <option value="499|骨伽 乘风MX600 MAX|京东消费决策中心中塔横评499">骨伽 乘风MX600 MAX · ¥499</option>
+      <option value="599|爱国者 星璨大岚|京东消费决策中心海景房横评599 带屏">爱国者 星璨大岚 · ¥599</option>
+      <option value="649|联力 包豪斯O11 Vision Compact|京东消费决策中心中塔横评649">联力 包豪斯O11 Vision · ¥649</option>
+      <option value="1499|乔思伯 BO400|京东消费决策中心海景房横评1499 铝制">乔思伯 BO400 · ¥1,499</option>
+    </select></div>
+    <div class="cp-row"><span>电源</span><select id="wPsu">
+      <option value="599|航嘉 AX850P|京东商品页11-27航嘉自营旗舰店AX850P重火力三叉戟850W 599（评价20万/好评97%），白金全模组ATX3.1；当前" selected>航嘉 AX850P · ¥599（当前）</option>
+      <option value="334|利民 TR-KG850-W|装机堂11-16 850W金牌全模组334">利民 TR-KG850-W · ¥334</option>
+      <option value="399|航嘉 WD750K 全模组 新版|中关村在线11-15配置单京东价399">航嘉 WD750K · ¥399</option>
+      <option value="439|鑫谷 GM850W 冰山版|京东商品页439 评论14好评100% ATX3.1">鑫谷 GM850W · ¥439（好评100%）</option>
+      <option value="458|航嘉 WD850K|京东消费决策中心850W横评458 金牌全模组">航嘉 WD850K · ¥458</option>
+      <option value="529|九州风神 PQ1000G 白色|网易26年11月国补后529.04取整 白金10年">九州风神 PQ1000G 白 · ¥529</option>
+      <option value="559|航嘉 GX850M|京东消费决策中心850W横评559 非模组">航嘉 GX850M · ¥559</option>
+      <option value="629|微星 PRO MAX 1000P|中关村在线11-04配置单629">微星 PRO MAX 1000P · ¥629</option>
+      <option value="679|振华 LEADEX III 850W|京东消费决策中心679 十年保固原生12VHPWR">振华 LEADEX III 850W · ¥679</option>
+      <option value="859|航嘉 MVP P850|京东消费决策中心850W横评859 白金全模组">航嘉 MVP P850 · ¥859</option>
+      <option value="999|海韵 FOCUS v5 GX 850W|京东消费决策中心999 金牌ETA白金">海韵 FOCUS GX 850W · ¥999</option>
+      <option value="1199|海韵 FOCUS v5 GX-1000|虎扑用户配置单11月京东价1199">海韵 FOCUS GX-1000 · ¥1,199</option>
+    </select></div>
+    <div class="cp-row"><span>预算</span><select id="wBudgetSel" aria-label="预算快捷档位">
+      <option value="8000">¥8,000</option><option value="10000">¥10,000</option><option value="12000">¥12,000</option>
+      <option value="15000" selected>¥15,000</option><option value="18000" disabled title="预算硬锁 ¥15,000，不可上调">¥18,000（不可选）</option><option value="20000" disabled title="预算硬锁 ¥15,000，不可上调">¥20,000（不可选）</option>
+      <option value="25000" disabled title="预算硬锁 ¥15,000，不可上调">¥25,000（不可选）</option><option value="custom">自定义…</option>
+    </select></div>
+    <div class="cp-row" id="wBudgetRow" style="display:none;"><span>金额</span><input id="wBudget" type="number" min="0" max="15000" step="1" value="15000"></div>
+    <div class="ckey" style="margin:-2px 0 8px;text-align:left;">预算硬锁上限 ¥15,000：可下调，不可上调。</div>
+    <div class="cp-preview"><span style="color:var(--muted)">整机约</span> <b id="cpTotal" style="color:var(--red)">¥16,741</b><div id="cpStatus" style="font-size:10px;margin-top:2px;color:var(--red)">未达成 · 超预算 ¥1,741</div></div>
+    <div class="cp-actions"><button class="primary" id="cpApply">应用</button><button id="cpReset">恢复默认</button></div>
+    <div class="cp-note">每项都可单独选品牌型号，价格均带公开出处；改配置后「涨跌」显示与默认配置的价差。图表为默认配置的历史走势，换型号后仅供参考。</div>
+  </div>
+</div>
+
+<script>
+  // 全部来自 价格序列.json 的真实查证数据。口径不同者以虚线示意，不可当连续序列解读。
+  const series = [
+    {
+      title: '内存 32GB',
+      labels: ['25/12','26/02','26/04','26/06','26/08','26/10','26/11'],
+      vals: [2120,2870,2870,2567,2799,2899,2899],
+      fullLabels: ['2025-12','2026-02','2026-04','2026-06','2026-08','2026-10','2026-11'],
+      color: '#22E3E8', dash: '', min: 2000, max: 3100,
+      note: '金士顿 FURY 32GB 月度最低券后价 · 粉象比价'
+    },
+    {
+      title: '显卡 5060 Ti 16GB',
+      labels: ['25/04','26/11'],
+      vals: [3599,3499],
+      fullLabels: ['2025-04','2026-11'],
+      color: '#A97BFF', dash: '6 4', min: 2600, max: 5800,
+      note: '首发建议价 / 当前促销价，口径不同 · 虚线示意'
+    },
+    {
+      title: '固态硬盘 2TB',
+      labels: ['25/11','26/03','26/09','26/11'],
+      vals: [1099,1900,1660,1999],
+      fullLabels: ['2025-11','2026-03','2026-09','2026-11'],
+      color: '#5dcaa5', dash: '6 4', min: 900, max: 2200,
+      note: '上市价 / 批发区间中值 / 晒单中值，口径不同 · 虚线示意'
+    }
+  ];
+
+  const W = 320, H = 52, PAD = 6;
+  const slides = document.querySelectorAll('#track .slide');
+
+  // 一次性渲染三张图到各自的 slide
+  series.forEach((s, si) => {
+    const pts = s.vals.map((v,i) => [
+      PAD + i * (W - 2*PAD) / (s.vals.length - 1),
+      H - PAD - ((v - s.min) / (s.max - s.min)) * (H - 2*PAD)
+    ]);
+    const d = 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
+    const area = d + ' L' + pts[pts.length-1][0].toFixed(1) + ',' + H + ' L' + pts[0][0].toFixed(1) + ',' + H + ' Z';
+    const dots = pts.map((p,i) =>
+      '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i===pts.length-1?3:2) + '" fill="' + s.color + '"/>'
+    ).join('');
+    slides[si].innerHTML =
+      '<div class="chart-val">¥' + s.vals[s.vals.length-1].toLocaleString() + '</div>' +
+      '<svg viewBox="0 0 320 52" preserveAspectRatio="none" role="img" aria-label="' + s.title + '价格趋势">' +
+        '<defs><linearGradient id="cg' + si + '" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="' + s.color + '" stop-opacity=".28"/>' +
+          '<stop offset="100%" stop-color="' + s.color + '" stop-opacity="0"/>' +
+        '</linearGradient></defs>' +
+        '<path d="' + area + '" fill="url(#cg' + si + ')"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="' + s.dash + '"/>' +
+        dots +
+      '</svg>' +
+      '<div class="axis"><span>' + s.fullLabels[0] + '</span><span>' + s.fullLabels[s.fullLabels.length-1] + '</span></div>' +
+      '<div class="chart-note">' + s.note + '</div>';
+  });
+
+  let idx = 0;
+  let timer = null;
+  const track = document.getElementById('track');
+
+  function show(i, manual) {
+    idx = (i + series.length) % series.length;
+    track.style.transform = 'translateX(-' + (idx * 100 / series.length) + '%)';
+    document.getElementById('cTitle').textContent = series[idx].title;
+    document.querySelectorAll('#dots span').forEach((el,j) => el.classList.toggle('on', j===idx));
+    if (manual) restart();
+  }
+
+  function restart() {
+    clearInterval(timer);
+    timer = setInterval(() => show(idx + 1), 4500);   // 每 4.5 秒自动滑到下一张
+  }
+
+  document.getElementById('prev').addEventListener('click', () => show(idx - 1, true));
+  document.getElementById('next').addEventListener('click', () => show(idx + 1, true));
+
+  // 鼠标左右拖拽切换
+  const vp = document.getElementById('viewport');
+  let startX = null;
+  vp.addEventListener('mousedown', e => { startX = e.clientX; });
+  window.addEventListener('mouseup', e => {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 30) show(idx + (dx < 0 ? 1 : -1), true);
+    startX = null;
+  });
+
+  show(0);
+  restart();
+
+  // 数字入场动效：读取节点现有文字再动画，不写死数字，兼容每周自动更新
+  function countUp(el) {
+    if (!el) return;
+    const raw = el.textContent, m = raw.match(/-?[\d,]+(?:\.\d+)?/);
+    if (!m) return;
+    const target = parseFloat(m[0].replace(/,/g, '')), pre = raw.slice(0, m.index),
+          post = raw.slice(m.index + m[0].length), dec = (m[0].split('.')[1] || '').length,
+          comma = m[0].indexOf(',') >= 0, st = performance.now(), dur = 1100;
+    (function step(t) {
+      const p = Math.min((t - st) / dur, 1), e = 1 - Math.pow(1 - p, 3);
+      let s = dec ? (target * e).toFixed(dec) : String(Math.round(target * e));
+      if (comma) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      el.textContent = pre + s + post;
+      if (p < 1) requestAnimationFrame(step); else el.textContent = raw;
+    })(st);
+  }
+  function odometer(el) {
+    if (!el) return;
+    const raw = el.textContent, m = raw.match(/-?[\d,]+/);
+    if (!m) return;
+    const pre = raw.slice(0, m.index), post = raw.slice(m.index + m[0].length),
+          digits = m[0].replace(/,/g, ''), frag = document.createDocumentFragment(), reels = [];
+    if (pre) { const s = document.createElement('span'); s.textContent = pre; frag.appendChild(s); }
+    digits.split('').forEach((ch, i) => {
+      if (/\d/.test(ch)) {
+        const reel = document.createElement('span');
+        reel.style.cssText = 'display:inline-block;height:1em;line-height:1em;overflow:hidden;width:.62em;text-align:center;vertical-align:bottom';
+        const inner = document.createElement('span'); inner.style.display = 'block';
+        for (let c = 0; c < 2; c++) for (let d = 0; d <= 9; d++) {
+          const s = document.createElement('span');
+          s.style.cssText = 'display:block;height:1em;line-height:1em'; s.textContent = d;
+          inner.appendChild(s);
+        }
+        reel.appendChild(inner); frag.appendChild(reel);
+        reels.push({ inner: inner, idx: 10 + (+ch), delay: i * 55 });
+      } else {
+        const s = document.createElement('span'); s.style.opacity = '.45'; s.textContent = ch; frag.appendChild(s);
+      }
+    });
+    if (post) { const s = document.createElement('span'); s.textContent = post; frag.appendChild(s); }
+    el.textContent = ''; el.appendChild(frag);
+    requestAnimationFrame(() => reels.forEach(r => {
+      r.inner.style.transition = 'transform .9s cubic-bezier(.18,.85,.25,1)';
+      r.inner.style.transitionDelay = r.delay + 'ms';
+      r.inner.style.transform = 'translateY(-' + r.idx + 'em)';
+    }));
+  }
+  // 挂件字号小，逐位翻滚会挤掉千分位逗号，改用带千分位的累加滚动
+  document.querySelectorAll('.v-sub b').forEach((el, i) => setTimeout(() => countUp(el), 120 + i * 130));
+  document.querySelectorAll('.p-val').forEach((el, i) => setTimeout(() => countUp(el), 420 + i * 110));
+
+  // 配置修改入口：与周报看板共用 localStorage 键，选项出处见看板面板
+  (function(){
+    const $ = id => document.getElementById(id);
+    const fmt = n => Math.round(n).toLocaleString();
+    const KEY = 'pc-watchtower-config';
+    const s = { gpu:$('wGpu'), ram:$('wRam'), ssd:$('wSsd'), cpu:$('wCpu'), mb:$('wMb'), cooler:$('wCooler'), case:$('wCase'), psu:$('wPsu') };
+    const panel = $('cfgPanel');
+    // 涨跌口径：默认配置沿用真实历史涨跌；改配置后改为相对默认目标配置的价差，不冒充历史涨幅
+    const basePrice = id => {
+      const el=$(id), opt=el.querySelector('option[selected]')||el.options[0];
+      return +opt.value.split('|')[0];
+    };
+    const BASE = { gpu:basePrice('wGpu'), ram:basePrice('wRam'), ssd:basePrice('wSsd') };
+    BASE.fixed = ['wCpu','wMb','wCooler','wCase','wPsu'].reduce((a,id)=>a+basePrice(id),0);
+    const DEFAULT_DELTA = [...document.querySelectorAll('.p-row .p-delta')].map(el=>({
+      text:el.textContent, cls:el.className.replace('p-delta','').trim()||'flat'
+    }));
+    function deltaInfo(price, base){
+      const diff=price-base;
+      if(diff===0) return {text:'较基准 · 持平', cls:'flat'};
+      const pct=base ? Math.abs(diff)/base*100 : 0;
+      const sign=diff>0?'+':'−';
+      return { text:`较基准 ${sign}¥${fmt(Math.abs(diff))}（${sign}${pct.toFixed(1)}%）`, cls:diff>0?'up':'down' };
+    }
+
+    function parse(el){ const [p,n,src]=el.value.split('|'); return {price:+p,name:n,src}; }
+    function readCfg(){ // 固定项已拆为五项，旧缓存缺字段即忽略
+      try { const c=JSON.parse(localStorage.getItem(KEY)); if(c&&c.gpu&&c.ram&&c.ssd&&c.cpu&&c.mb&&c.cooler&&c.case&&c.psu) return c; } catch(e){} return null;
+    }
+    function current(){
+      return {
+        gpu:parse(s.gpu), ram:parse(s.ram), ssd:parse(s.ssd),
+        cpu:parse(s.cpu), mb:parse(s.mb), cooler:parse(s.cooler), case:parse(s.case), psu:parse(s.psu),
+        budget:Math.min(+$('wBudget').value||0, BUDGET_CAP)
+      };
+    }
+    function judge(total,budget){
+      const d=budget-total;
+      if(d>=0) return {word:'达标',color:'#3FE0B0',line:`达标 · 预算内余 ¥${fmt(d)}`};
+      if(d>=-1000) return {word:'临界',color:'#E8C07D',line:`临界 · 超预算 ¥${fmt(-d)}`};
+      return {word:'未达成',color:'#FF6B8A',line:`未达成 · 超预算 ¥${fmt(-d)}`};
+    }
+    const fixedSum = c => c.cpu.price+c.mb.price+c.cooler.price+c.case.price+c.psu.price;
+    const totalOf = c => c.gpu.price+c.ram.price+c.ssd.price+fixedSum(c);
+
+    // 与看板同款规则推荐：只在已收录的带出处选项里选
+    function optsOf(id){ return [...$(id).options].map(o=>{ const [p,n,src]=o.value.split('|'); const price=+p; return {price,p:price,name:n,n,src}; }); }
+    const vramOf = n => { const m=n.match(/(\d+)\s*G(?:B)?/i); return m?+m[1]:0; };
+    const socketCpu = n => /5600/.test(n)?'AM4' : /270K/.test(n)?'LGA1851' : /14400|12600KF|14600K/.test(n)?'LGA1700' : 'AM5';
+    const socketMb = n => /A520/.test(n)?'AM4' : /B860/.test(n)?'LGA1851' : /B760/.test(n)?'LGA1700' : 'AM5';
+    const wattOf = n => { const m=n.match(/(\d+)\s*W/i); return m?+m[1]:0; };
+    const gpuTier = n => /5090/.test(n)?5 : /5080/.test(n)?4 : /5070\s*Ti/.test(n)?3 : /9070\s*XT/.test(n)?3 : /5070|9070/.test(n)?2 : /5060\s*Ti|9060\s*XT/.test(n)?2 : 1;
+    const isNvidia = n => /RTX|GeForce|5060\s*Ti|5070|5080|5090/i.test(n);
+    function defaultSpec(){
+      return {
+        budget:Math.min(+$('wBudget').value||15000, BUDGET_CAP), use:$('wSmartUse').value, vram:+$('wSmartVram').value,
+        cuda:$('wSmartCuda').value==='1', plat:$('wSmartPlatform').value, brand:$('wSmartBrand').value,
+        gpuTier:0, ramCap:32, ramPref:'cheap', ssd:'main', cpuTier:null, mbForm:'any', wifi:'any',
+        cooler:'cheap', caseTier:'cheap', psuWatt:750, psuBrand:'', budgetStyle:'gpu', intensity:'normal'
+      };
+    }
+    const BUDGET_CAP = 15000;
+    const isDdr4 = n => /DDR4|\bD4\b/i.test(n);
+    function recommendBy(spec){
+      const S=Object.assign(defaultSpec(),spec||{}), budget=S.budget;
+      const cpuTier = S.cpuTier || (S.use==='game'?'top':(S.budgetStyle==='save'?'thrifty':null));
+      const cpuRank = n => /9800X3D|270K/.test(n)?5 : /9700X|14600K/.test(n)?4 : /7700|9600X|14400/.test(n)?3 : /12600KF|5600/.test(n)?2 : 3;
+      const pickCpu = arr => {
+        if(cpuTier==='top') return arr.find(x=>cpuRank(x.n)>=5)||arr[arr.length-1];
+        if(cpuTier==='mid') return arr.find(x=>cpuRank(x.n)===3)||arr[0];
+        return arr[0];
+      };
+      let gpus=optsOf('wGpu').filter(g=>vramOf(g.n)>=S.vram && (!S.cuda||isNvidia(g.n)) && (!S.brand||g.n.includes(S.brand)));
+      if(S.gpuTier>0) gpus=gpus.filter(g=>gpuTier(g.n)===+S.gpuTier);
+      gpus.sort(S.budgetStyle==='save'?((a,b)=>a.p-b.p):((a,b)=>gpuTier(b.n)-gpuTier(a.n)||a.p-b.p));
+      let rams=optsOf('wRam').filter(r=>new RegExp(S.ramCap+'\\s*G','i').test(r.n)&&!/单条/.test(r.n));
+      if(S.ramPref==='fast') rams=rams.filter(r=>/6400|8000|6000/.test(r.n)).sort((a,b)=>b.p-a.p);
+      else rams.sort((a,b)=>a.p-b.p);
+      let ssds=optsOf('wSsd').filter(s=>/2\s*T/.test(s.n)&&!/SATA|QLC/i.test(s.n));
+      if(S.ssd==='top') ssds=ssds.filter(s=>/SN850X|990 PRO|7100s/.test(s.n));
+      ssds.sort((a,b)=>(/SN850X|990 PRO/.test(b.n)-/SN850X|990 PRO/.test(a.n))||a.p-b.p);
+      let mbs=optsOf('wMb').filter(m=>/B650M.*迫击炮|B650M-K|B850M|B860M|B760M|B650-PLUS|A520/.test(m.n));
+      if(S.mbForm==='mAtx') mbs=mbs.filter(m=>!/B650-PLUS|ATX/.test(m.n)||/迫击炮|B650M|B850M|B860M|B760M|A520M/.test(m.n));
+      if(S.wifi==='wifi') mbs=mbs.filter(m=>/WIFI/i.test(m.n+' '+m.src));
+      mbs.sort(cpuTier==='top'?((a,b)=>b.p-a.p):((a,b)=>a.p-b.p));
+      let cpus=optsOf('wCpu').filter(c=>S.plat==='any'||(S.plat==='am5'?socketCpu(c.n)==='AM5':/LGA/.test(socketCpu(c.n))));
+      if(!rams.length) return null;
+      const ramDdr4=isDdr4(rams[0].n);
+      cpus=cpus.filter(c=>mbs.some(m=>socketMb(m.n)===socketCpu(c.n)&&isDdr4(m.n+' '+m.src)===ramDdr4));
+      cpus.sort((a,b)=>cpuTier==='top'?(cpuRank(b.n)-cpuRank(a.n)):(a.p-b.p));
+      let coolers=optsOf('wCooler').slice();
+      if(S.cooler==='quiet'||S.intensity==='heavy') coolers=coolers.filter(c=>/PA120|PS120|NH-|Dark Rock|Pure Rock|AN600|Hyper 612|德商|猫头鹰/i.test(c.n));
+      coolers.sort((a,b)=>a.p-b.p);
+      let cases=optsOf('wCase').slice();
+      if(S.caseTier==='mid') cases=cases.filter(c=>/海景房|问界|孤勇者|风洞|星璨|O11|乘风|朱雀/.test(c.n));
+      if(S.caseTier==='premium') cases=cases.filter(c=>/O11|BO400|星璨大岚|乘风MX600/.test(c.n));
+      cases.sort((a,b)=>a.p-b.p);
+      const minWatt=Math.max(+S.psuWatt,S.intensity==='heavy'?850:750);
+      let psus=optsOf('wPsu').filter(p=>wattOf(p.n+' '+p.src)>=minWatt);
+      if(S.psuBrand) psus=psus.filter(p=>p.n.includes(S.psuBrand));
+      psus.sort((a,b)=>a.p-b.p);
+      if(!gpus.length||!rams.length||!ssds.length||!cpus.length||!mbs.length||!coolers.length||!cases.length||!psus.length) return null;
+      const cpusOrdered = cpuTier==='top' ? cpus : [pickCpu(cpus)];
+      for(const g of gpus){
+        for(const cpu of cpusOrdered){
+          const mb=mbs.find(m=>socketMb(m.n)===socketCpu(cpu.n)&&isDdr4(m.n+' '+m.src)===ramDdr4);
+          if(!mb) continue;
+          const heavy=/9800X3D|14600K|270K/.test(cpu.n)||S.intensity==='heavy';
+          const cooler=heavy?(coolers.find(x=>/PA120 SE ARGB|NH-|Dark Rock|PS120/.test(x.n))||coolers[coolers.length-1]):coolers[0];
+          const psu=(S.psuBrand&&psus.find(p=>p.n.includes(S.psuBrand)))||psus.find(p=>/AX850P|振华|海韵/.test(p.n))||psus[0];
+          const ram=rams[0], ssd=ssds[0], box=cases[0];
+          const c={gpu:g,ram,ssd,cpu,mb,cooler,case:box,psu};
+          const total=totalOf(c);
+          if(total<=budget) return {c,total,budget,spec:S};
+        }
+      }
+      return null;
+    }
+    function recommend(){ return recommendBy(defaultSpec()); }
+    function generateCfg(){
+      const r=recommend();
+      if(!r){ $('wSmartReason').textContent='当前预算与硬约束下没有合规组合，请放宽条件或提高预算。'; return; }
+      const {c,total,budget}=r;
+      ['gpu','ram','ssd','cpu','mb','cooler','case','psu'].forEach(k=>pick(s[k],c[k].name));
+      setWBudget(budget); preview();
+      const useTag = $('wSmartUse').value==='game' ? '游戏向：CPU/主板放宽。' : 'AI/办公向：CPU/主板取够用款，预算优先显卡。';
+      $('wSmartReason').textContent=`${short(c.gpu.n)} + ${short(c.ram.n)} + ${short(c.ssd.n)} + ${short(c.cpu.n)} + ${short(c.mb.n)}\n合计 ¥${fmt(total)}，余 ¥${fmt(budget-total)}；电源≥750W、SSD 为 TLC。${useTag}仅从已收录清单推荐，达标不等于出手。`;
+    }
+    const short = n => n.replace(/RTX /,'').replace(/DDR5 /,'').replace(' 16GB',' 16G').replace('12GB','12G').replace('2TB SATA','2T SATA').replace('2TB','2T').replace('R7 7700 平台','R7 7700');
+    function setWBudget(v){
+      const capped=Math.min(+v||BUDGET_CAP, BUDGET_CAP), s=String(capped);
+      for(const o of $('wBudgetSel').options){ if(!o.disabled && o.value===s){ $('wBudgetSel').value=s; $('wBudget').value=s; return; } }
+      $('wBudgetSel').value='custom'; $('wBudget').value=capped;
+    }
+
+    function preview(){
+      const c=current(), total=totalOf(c), j=judge(total,c.budget);
+      $('wBudgetRow').style.display = $('wBudgetSel').value==='custom' ? 'grid' : 'none';
+      $('cpTotal').textContent='¥'+fmt(total); $('cpTotal').style.color=j.color;
+      $('cpStatus').textContent=j.line; $('cpStatus').style.color=j.color;
+    }
+    function apply(c,save){
+      const total=totalOf(c), j=judge(total,c.budget);
+      const main=document.querySelector('.v-main'); main.textContent='目标配置'+j.word; main.style.color=j.color;
+      const vsub=document.querySelector('.v-sub');
+      const extra=/¥([\d,]+)/.exec(j.line);
+      const label=j.line.split('¥')[0];
+      vsub.innerHTML=`整机 <b>¥${fmt(total)}</b> · ${label}<span class="over-amount">¥${extra?extra[1]:'0'}</span>`;
+      vsub.querySelector('b').style.color=j.color;
+      vsub.querySelector('.over-amount').style.color=j.color;
+      // 展示必须带品牌+型号：完整名称留给 title，界面显示「品牌 + 型号核心」；只取末尾会丢品牌
+      const tag = n => { const a=short(n).split(' '); return a.length<=3 ? a.join(' ') : [a[0],...a.slice(-2)].join(' '); };
+      const cfgLine=document.querySelector('.target .cfg');
+      cfgLine.textContent=`${tag(c.gpu.name)} + ${tag(c.ram.name)} + ${tag(c.ssd.name)}`;
+      cfgLine.title=`${c.gpu.name} + ${c.ram.name} + ${c.ssd.name}`;
+      const res=document.querySelector('.target .res'); res.textContent=j.word; res.style.color=j.color;
+      document.querySelector('.verdict').style.borderLeftColor=j.color;
+      const names=[c.gpu.name,c.ram.name,c.ssd.name,'固定项 '+[c.cpu.name,c.mb.name,c.cooler.name,c.case.name,c.psu.name].map(n=>n.split(' ')[0]).join('/')];
+      const vals=[c.gpu.price,c.ram.price,c.ssd.price,fixedSum(c)];
+      const bases=[BASE.gpu,BASE.ram,BASE.ssd,BASE.fixed];
+      const custom=vals.some((v,i)=>v!==bases[i]);
+      const rows=document.querySelectorAll('.p-row');
+      rows.forEach((row,i)=>{
+        const nm=row.querySelector('.p-name'); nm.textContent=tag(names[i]); nm.title=names[i];
+        row.querySelector('.p-val').textContent='¥'+fmt(vals[i]);
+        const d=custom ? deltaInfo(vals[i],bases[i]) : DEFAULT_DELTA[i];
+        const el=row.querySelector('.p-delta');
+        el.textContent=d.text; el.className='p-delta '+d.cls;
+      });
+      if(save) localStorage.setItem(KEY,JSON.stringify(c));
+      panel.classList.remove('open');
+    }
+    function pick(el,name){ for(const o of el.options) if(o.value.split('|')[1]===name){ el.value=o.value; return; } }
+
+    // 一句话装机：只从自然语言提炼用途场景，不暴露硬件参数
+    function parseNeed(text){
+      const t=(text||'').toLowerCase();
+      const has=(...ks)=>{ const flat=t.replace(/\s+/g,''); return ks.some(k=>t.includes(k)||flat.includes(k.replace(/\s+/g,''))); };
+      let use='ai', vram=16, cuda=1, plat='am5', brand='', scene='AI / 深度学习', notes=[];
+      const game=has('游戏','3a','打游戏','电竞','steam','原神','单机');
+      const office=has('办公','剪辑','剪视频','视频','文档','表格','上网','网课');
+      const ai=has('ai','人工智能','绘画','画图','生图','大模型','深度学习','训练','推理','llm','炼丹','跑模型');
+      // 多选标签后按「要求更高者优先」：AI > 游戏 > 办公，避免按低配场景配出不够用的机器
+      if(ai){ use='ai'; vram=16; cuda=1; scene='AI / 深度学习'; if(game||office) notes.push('其他用途按 AI 优先'); }
+      else if(game){ use='game'; vram=16; cuda=0; scene='3A 游戏'; if(office) notes.push('按要求更高的游戏配置'); }
+      else if(office){ use='office'; vram=8; cuda=0; scene='办公 / 剪辑'; }
+      else { scene='通用（按 AI 目标配置）'; }
+      if(has('n卡','nvidia','英伟达','cuda','rtx')){ cuda=1; notes.push('保留 N 卡'); }
+      if(has('a卡','amd 显卡','蓝宝石','讯景')){ cuda=0; notes.push('放开 A 卡'); }
+      if(has('intel','英特尔','酷睿')){ plat='intel'; notes.push('Intel 平台'); }
+      if(has('24g','24gb')) vram=24; else if(has('12g','12gb')) vram=12; else if(has('8g','8gb')) vram=8;
+      const listed=['七彩虹','影驰','微星','耕升','技嘉','华硕','映众','索泰','蓝宝石','讯景','蓝戟','铭瑄'];
+      brand=listed.find(b=>t.includes(b))||'';
+      let budget=+$('wBudget').value||15000, parsed=null;
+      let m=t.match(/(\d+(?:\.\d+)?)\s*万/);
+      if(m) parsed=Math.round(+m[1]*10000);
+      else { m=t.match(/(\d{4,6})\s*(?:元|块)?/); if(m && +m[1]>=5000) parsed=+m[1]; }
+      if(parsed && parsed<budget){ budget=parsed; notes.push('预算收紧 ¥'+fmt(parsed)); }
+      else if(parsed && parsed>budget) notes.push('预算高于锁定值，按锁定处理');
+      return {use,vram,cuda,plat,brand,budget,scene,notes};
+    }
+    function needText(){
+      const picked=[...document.querySelectorAll('#needPanel .need-chip.on')].map(c=>c.textContent.trim());
+      const typed=$('wNeedText').value.trim();
+      return [...picked,typed].filter(Boolean).join('，');
+    }
+    function generateNeed(){
+      const text=needText(), box=$('wNeedResult');
+      if(!text){ box.style.display='block'; box.className='need-result warn'; box.textContent='请先说一句话或点快捷场景（可多选）。'; return; }
+      const p=parseNeed(text);
+      $('wSmartUse').value=p.use; $('wSmartVram').value=String(p.vram);
+      $('wSmartCuda').value=p.cuda?'1':'0'; $('wSmartPlatform').value=p.plat; $('wSmartBrand').value=p.brand;
+      setWBudget(p.budget);
+      const r=recommend();
+      if(!r){
+        box.style.display='block'; box.className='need-result warn';
+        box.textContent=`场景「${p.scene}」在已收录清单里没有合规组合，试试放宽显存/品牌或手动选。只从带出处的已收录型号推荐。`;
+        return;
+      }
+      const {c,total,budget}=r;
+      pick($('wGpu'),c.gpu.name); pick($('wRam'),c.ram.name); pick($('wSsd'),c.ssd.name);
+      ['cpu','mb','cooler','case','psu'].forEach(k=>pick($('w'+k[0].toUpperCase()+k.slice(1)),c[k].name));
+      apply(current(),true);
+      $('wNeedBudget').textContent='¥'+fmt(budget);
+      box.style.display='block'; box.className='need-result';
+      box.textContent=`识别：${p.scene} · 显存≥${p.vram}GB · ${p.cuda?'要N卡':'不限CUDA'}${p.brand?' · '+p.brand:''}${p.notes.length?'\n'+p.notes.join('；'):''}\n${short(c.gpu.n)} + ${short(c.ram.n)} + ${short(c.ssd.n)}\n合计 ¥${fmt(total)} · ${judge(total,budget).line}\n已应用。规则推荐，达标不等于出手。`;
+    }
+    $('wNeedBtn').addEventListener('click',()=>{
+      $('wNeedResult').style.display='none';
+      $('wNeedBudget').textContent='¥'+fmt(+$('wBudget').value||15000);
+      $('needPanel').classList.add('open');
+    });
+    $('needClose').addEventListener('click',()=>$('needPanel').classList.remove('open'));
+    document.querySelectorAll('#needPanel .need-chip').forEach(ch=>ch.addEventListener('click',()=>{ ch.classList.toggle('on'); }));
+    $('wNeedGen').addEventListener('click',generateNeed);
+    // 进阶一键生成
+    function collectPro(){
+      return {
+        budget:Math.min(+$('pBudget').value||BUDGET_CAP, BUDGET_CAP), use:$('pUse').value, gpuTier:+$('pGpuTier').value,
+        vram:+$('pVram').value, cuda:$('pCuda').value==='1', brand:$('pGpuBrand').value,
+        ramCap:+$('pRam').value, ramPref:$('pRamPref').value, ssd:$('pSsd').value,
+        plat:$('pPlat').value, cpuTier:$('pCpuTier').value, wifi:$('pWifi').value,
+        cooler:$('pCooler').value, caseTier:$('pCase').value, psuWatt:+$('pPsuWatt').value,
+        psuBrand:$('pPsuBrand').value, budgetStyle:$('pBudgetStyle').value, intensity:$('pIntensity').value
+      };
+    }
+    function generatePro(){
+      const r=recommendBy(collectPro()), box=$('wProResult');
+      if(!r){ box.style.display='block'; box.className='need-result warn'; box.textContent='当前要求下清单里没有合规组合，请放宽档位/CUDA/平台/电源品牌。硬性底线不会放宽来凑数。'; return; }
+      const {c,total,budget,spec:S}=r;
+      pick($('wGpu'),c.gpu.name); pick($('wRam'),c.ram.name); pick($('wSsd'),c.ssd.name);
+      ['cpu','mb','cooler','case','psu'].forEach(k=>pick($('w'+k[0].toUpperCase()+k.slice(1)),c[k].name));
+      apply(current(),true);
+      box.style.display='block'; box.className='need-result';
+      box.textContent=`${short(c.gpu.n)} + ${short(c.ram.n)} + ${short(c.ssd.n)} + ${short(c.cpu.n)} + ${short(c.mb.n)}\n散热${short(c.cooler.n)} · 电源${short(c.psu.n)}\n合计 ¥${fmt(total)} · ${judge(total,budget).line}。规则推荐，达标不等于出手。`;
+    }
+    $('wProBtn').addEventListener('click',()=>{ $('wProResult').style.display='none'; $('proPanel').classList.add('open'); });
+    $('proClose').addEventListener('click',()=>$('proPanel').classList.remove('open'));
+    $('wProGen').addEventListener('click',generatePro);
+    $('wSmartGen').addEventListener('click',generateCfg);
+    $('wCfgBtn').addEventListener('click',()=>{
+      const c=readCfg();
+      if(c){
+        ['gpu','ram','ssd','cpu','mb','cooler','case','psu'].forEach(k=>pick(s[k],c[k].name));
+        setWBudget(c.budget);
+      }
+      preview(); panel.classList.add('open');
+    });
+    [s.gpu,s.ram,s.ssd,s.cpu,s.mb,s.cooler,s.case,s.psu,$('wBudget'),$('wBudgetSel')].forEach(el=>el.addEventListener('input',()=>{
+      if(el.id==='wBudgetSel' && el.value!=='custom') $('wBudget').value=el.value;
+      preview();
+    }));
+    $('cpClose').addEventListener('click',()=>panel.classList.remove('open'));
+    $('cpApply').addEventListener('click',()=>apply(current(),true));
+    $('cpReset').addEventListener('click',()=>{ localStorage.removeItem(KEY); location.reload(); });
+    $('wCloseBtn').addEventListener('click',()=>{
+      if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.closeWidget){
+        window.webkit.messageHandlers.closeWidget.postMessage('close');
+      } else {
+        window.close();
+      }
+    });
+
+    // 获取最新价格：读取本地已查证快照（价格序列.json）并刷新显示。
+    // 数据源是每日定时联网查证的公开来源快照，带日期与出处；电商接口不可公开直连，故不伪造实时抓取。
+    function setWPrice(id, price, name){
+      const el=$(id);
+      for(const o of el.options){
+        const parts=o.value.split('|');
+        if(+parts[0]===price && (!name || parts[1]===name)){ el.value=o.value; return true; }
+      }
+      return false;
+    }
+    $('wRefresh').addEventListener('click',()=>{
+      const toast=$('wToast');
+      toast.className='w-toast show';
+      toast.innerHTML='正在读取本地已查证快照…';
+      const done=msg=>{ toast.innerHTML=msg; clearTimeout($('wRefresh')._t); $('wRefresh')._t=setTimeout(()=>toast.className='w-toast',12000); };
+      try{
+        const raw=$('bundlePriceData').textContent.trim();
+        if(!raw||raw==='{}') throw new Error('数据未内嵌');
+        const d=JSON.parse(raw);
+        const s=d['当前快照']; if(!s) throw new Error('快照字段缺失');
+        const dDate=s['日期']||'未知';
+        const map=[['wGpu',s.gpu&&s.gpu['价格'],s.gpu&&s.gpu['型号']],['wRam',s.dram32&&s.dram32['价格'],s.dram32&&s.dram32['型号']],['wSsd',s.nand2tb&&s.nand2tb['价格'],s.nand2tb&&s.nand2tb['型号']]];
+        let applied=0; map.forEach(([id,p,n])=>{ if(p&&setWPrice(id,p,n)) applied++; });
+        if(applied===3){ localStorage.removeItem(KEY); apply(current(),false); }
+        $('wDataDate').textContent=dDate.slice(5);
+        const src=[s.gpu&&s.gpu['来源'],s.dram32&&s.dram32['来源']].filter(Boolean).join('；').slice(0,90);
+        done(`<b>已载入 ${dDate} 查证快照</b>${applied===3?'，价格已刷新':'；清单未含快照价，当前显示保留'}。<br><span class="src">出处｜${src}…<br>每日定时查证的公开渠道快照，非实时成交价。</span>`);
+      }catch(e){
+        done(`<b>暂时读不到最新快照</b><br><span class="src">请稍后重试；价格仍显示上一次查证结果，不会自动编造。</span>`);
+      }
+    });
+
+    // 一键导出当前配置为 Markdown：Blob 在 file:// 下即可下载，不依赖网络或后端
+    const escMd = s => String(s==null?'':s).replace(/\|/g,'\\|').replace(/\r?\n/g,' ');
+    function snapDate(){
+      try{ const d=JSON.parse($('bundlePriceData').textContent.trim()); return (d['当前快照']&&d['当前快照']['日期'])||''; }catch(e){ return ''; }
+    }
+    function buildMarkdown(){
+      const c=current(), total=totalOf(c), diff=c.budget-total, j=judge(total,c.budget);
+      const fixed=c.cpu.price+c.mb.price+c.cooler.price+c.case.price+c.psu.price;
+      const d=new Date(), p2=n=>String(n).padStart(2,'0');
+      const stamp=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+      const snap=snapDate()||stamp.slice(0,10);
+      const rows=[['显卡','gpu'],['内存','ram'],['固态硬盘','ssd'],['处理器','cpu'],['主板','mb'],['散热器','cooler'],['机箱','case'],['电源','psu']]
+        .map(([label,k])=>`| ${label} | ${escMd(c[k].name)} | ¥${fmt(c[k].price)} | ${escMd(c[k].src||'—')} |`);
+      return [
+        '# 目标配置装机清单','',
+        `> 生成时间：${stamp}`,
+        `> 行情快照：${snap}（每日查证的公开渠道价格，非实时成交价）`,
+        `> 预算：¥${fmt(c.budget)}（锁定，不上调）`,'',
+        '## 配置明细','',
+        '| 配件 | 品牌型号 | 价格 | 出处与口径 |',
+        '| --- | --- | ---: | --- |',
+        ...rows,'',
+        '## 费用汇总','',
+        `- 固定项五项合计：¥${fmt(fixed)}（处理器 / 主板 / 散热器 / 机箱 / 电源）`,
+        `- 整机估算：**¥${fmt(total)}**`,
+        `- 预算：¥${fmt(c.budget)}`,
+        `- 差额：**${diff>=0?'预算内余 ¥'+fmt(diff):'超预算 ¥'+fmt(-diff)}**`,
+        `- 状态：**${j.word}**`,'',
+        '## 采购原则','',
+        '- 全新正品、正规渠道、官方质保；排除二手、矿卡、翻新卡、魔改卡。',
+        '- 型号与装机时间不锁定；等待理由是市场机会，不是传闻产品。',
+        '- 达标 ≠ 必须出手，只报告是否达标，不替你决定出手。',
+        '- 挂牌价不采信为成交价，下单前请核实当日实际成交价。',''
+      ].join('\n');
+    }
+    function exportMd(){
+      const toast=$('wToast');
+      const done=html=>{ toast.className='w-toast show'; toast.innerHTML=html; clearTimeout(exportMd._t); exportMd._t=setTimeout(()=>toast.className='w-toast',16000); };
+      try{
+        const c=current(), md=buildMarkdown(), snap=snapDate()||new Date().toISOString().slice(0,10);
+        const filename=`目标配置_${snap}.md`;
+        const total=totalOf(c), j=judge(total,c.budget);
+        const tail=`含八项品牌型号 / 价格 / 出处；整机 ¥${fmt(total)} · ${j.word}。非实时成交价。`;
+        window.pcbExportResult = path => done(`<b>已导出到文件夹</b><br><span class="src">${escMd(path)}</span><br><span class="src">${tail}</span>`);
+        if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.exportMd){
+          window.webkit.messageHandlers.exportMd.postMessage([filename, md]);
+          done('<b>正在写入文件…</b>');
+          return;
+        }
+        const blob=new Blob(['\ufeff'+md],{type:'text/markdown;charset=utf-8'});
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a');
+        a.href=url; a.download=filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1500);
+        done(`<b>已导出 ${escMd(filename)}</b><br><span class="src">浏览器默认下载目录（通常为 ~/Downloads）；${tail}</span>`);
+      }catch(e){ done(`<b>导出失败：${escMd(e.message)}</b><br><span class="src">请稍后重试。</span>`); }
+    }
+    $('wExportBtn').addEventListener('click',exportMd);
+
+    // 三种尺寸模式：只改视觉密度与宽度，不碰配置数据；原生窗口由 Swift 同步调整
+    const MODE_KEY='pc-widget-mode';
+    function resizeNative(){
+      try{
+        const rect=$('widgetRoot').getBoundingClientRect();
+        window.webkit.messageHandlers.resizeWidget.postMessage({width:Math.ceil(rect.width),height:Math.ceil(rect.height)+8});
+      }catch(e){}
+    }
+    function setMode(mode){
+      const m=['mini','standard','pro'].includes(mode)?mode:'standard';
+      $('widgetRoot').dataset.mode=m;
+      [...$('wModeTabs').querySelectorAll('button')].forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+      localStorage.setItem(MODE_KEY,m);
+      requestAnimationFrame(()=>{ resizeNative(); setTimeout(resizeNative,260); });
+    }
+    $('wModeTabs').addEventListener('click',e=>{
+      const b=e.target.closest('button[data-mode]');
+      if(b) setMode(b.dataset.mode);
+    });
+    setMode(localStorage.getItem(MODE_KEY)||'standard');
+
+    const saved=readCfg();
+    if(saved) setTimeout(()=>{ apply(saved,false); resizeNative(); },2000);
+  })();
+</script>
+</body>
+</html>
